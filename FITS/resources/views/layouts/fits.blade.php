@@ -9,6 +9,7 @@
 
 @prepend('styles')
     <link rel="stylesheet" href="{{ asset('css/components.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/desktop.css') }}">
 @endprepend
 
 @prepend('scripts')

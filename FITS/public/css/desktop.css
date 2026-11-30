@@ -1,0 +1,172 @@
+/*
+ * Tampilan responsif FITS. Halaman mengikuti lebar jendela secara mulus:
+ *   < 600px   : HP           -> 1 kolom, navigasi di bawah (sama dengan Figma)
+ *   600-899px : tablet       -> halaman selebar layar, daftar 2 kolom, navigasi di bawah
+ *   >= 900px  : laptop/PC    -> menu di samping kiri, daftar 2 kolom atau lebih
+ * Semua aturan diawali .fits-app supaya menang dari CSS per halaman.
+ */
+
+/* ---------- Semua ukuran: halaman selebar jendela ---------- */
+
+.fits-app {
+    --app-width: 100%; /* ganti misalnya 1440px kalau di monitor besar ingin dibatasi */
+    --side-nav: 208px;
+    --form-width: 720px;
+}
+
+/* ---------- Mulai tablet (>= 600px): daftar jadi beberapa kolom ---------- */
+
+@media (min-width: 600px) {
+    /* Halaman form & detail: kolom di tengah supaya isian tidak melar */
+    .fits-app .app-frame main {
+        max-width: var(--form-width);
+        margin-inline: auto;
+    }
+
+    .fits-app .terkirim-footer,
+    .fits-app .filter-submit,
+    .fits-app .app-frame.filter-frame {
+        max-width: var(--form-width);
+    }
+
+    .fits-app .app-frame.peta-frame {
+        max-width: 560px;
+    }
+
+    /* Halaman daftar: memakai lebar penuh dan tampil beberapa kolom */
+    .fits-app main.beranda,
+    .fits-app main.temuan-list,
+    .fits-app main.laporan,
+    .fits-app main.hasil-filter,
+    .fits-app main.kecocokan,
+    .fits-app main.notifikasi {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-content: start;
+        max-width: none;
+        margin-inline: 0;
+    }
+
+    /* Kartu barang: jumlah kolom menyesuaikan lebar (tiap kartu minimal 260px) */
+    .fits-app main.temuan-list,
+    .fits-app main.kecocokan {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    }
+
+    /* Judul, filter, dan catatan tetap selebar halaman */
+    .fits-app .beranda > *:not(.beranda-activity),
+    .fits-app .temuan-list > .temuan-list__head,
+    .fits-app .laporan > :not(.laporan-card),
+    .fits-app .hasil-filter > :not(.hasil-card),
+    .fits-app .kecocokan > .kecocokan-note,
+    .fits-app .notifikasi > .notifikasi-group {
+        grid-column: 1 / -1;
+    }
+
+    /* Jarak antar-kartu diatur oleh grid */
+    .fits-app .app-frame .beranda > *,
+    .fits-app .app-frame .temuan-list > *,
+    .fits-app .app-frame .laporan > *,
+    .fits-app .app-frame .hasil-filter > *,
+    .fits-app .app-frame .kecocokan > *,
+    .fits-app .app-frame .notifikasi > * {
+        margin-top: 0;
+        margin-bottom: 0;
+    }
+
+    .fits-app .notif {
+        align-self: start;
+    }
+
+    .fits-app .hasil-filter__end {
+        padding-top: 16px;
+    }
+}
+
+/* ---------- Laptop/PC (>= 900px): navigasi pindah ke samping ---------- */
+
+@media (min-width: 900px) {
+    /* Header lebih pendek (tanpa ruang status bar HP) */
+    .fits-app .app-bar {
+        min-height: 72px;
+        padding: 14px 32px;
+    }
+
+    .fits-app .page {
+        padding: 24px 32px;
+    }
+
+    .fits-app .app-frame.has-nav {
+        padding-bottom: 32px;
+        padding-left: var(--side-nav);
+    }
+
+    .fits-app .bottom-nav {
+        top: 0;
+        bottom: 0;
+        left: max(0px, calc(50% - var(--app-width) / 2));
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: var(--side-nav);
+        max-width: none;
+        height: auto;
+        padding: 0 12px 24px;
+        background: var(--color-white);
+        border-top: 0;
+        border-right: 1px solid #d3d8e0;
+        transform: none;
+    }
+
+    .fits-app .bottom-nav::before {
+        content: "";
+        display: block;
+        height: 72px;
+        margin: 0 -12px 16px;
+        background: var(--color-primary);
+    }
+
+    .fits-app .bottom-nav__item {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-size: 15px;
+    }
+
+    .fits-app .bottom-nav__item:hover {
+        background: #f1f4f8;
+    }
+
+    .fits-app .bottom-nav__item.is-active {
+        background: #e6ecf5;
+    }
+
+    .fits-app .bottom-nav__item.is-active::before {
+        top: 10px;
+        right: auto;
+        bottom: 10px;
+        left: 0;
+        width: 3px;
+        height: auto;
+        border-radius: 0 3px 3px 0;
+    }
+
+    .fits-app .fab {
+        bottom: 32px;
+    }
+
+    .fits-app .beranda-actions .beranda-action {
+        min-height: 160px;
+    }
+
+    .fits-app .temuan-top {
+        padding: 20px 32px 16px;
+    }
+
+    .fits-app .kecocokan-summary {
+        padding-inline: 32px;
+    }
+}
