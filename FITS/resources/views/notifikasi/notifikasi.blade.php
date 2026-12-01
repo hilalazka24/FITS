@@ -12,7 +12,7 @@
     $grup = [
         'Terbaru' => [
             ['jenis' => 'found', 'ikon' => 'box', 'judul' => 'Barang ditemukan!', 'pesan' => 'Sebuah dompet ditemukan di Perpustakaan Pusat yang mungkin milik Anda.', 'waktu' => '10 Menit yang lalu',
-             'aksi' => [['Lihat detail', 'ajukan-verifikasi-klaim', 'button-navy'], ['Ambil sekarang', 'verifikasi-klaim', 'button-primary']]],
+             'aksi' => [['Lihat detail', 'ajukan-verifikasi-klaim', 'button-navy'], ['Ambil sekarang', 'ajukan-verifikasi-klaim', 'button-primary']]],
             ['jenis' => 'update', 'ikon' => 'clipboard-check', 'judul' => 'Update status laporan', 'pesan' => 'Laporan kehilangan Laptop Anda telah diverifikasi oleh petugas SKK.', 'waktu' => '2 jam yang lalu',
              'aksi' => [['Lihat detail', 'detail-laporan', 'button-outline']]],
         ],
@@ -20,7 +20,7 @@
             ['jenis' => 'warning', 'ikon' => 'alert', 'judul' => 'Peringatan: laporan akan ditutup', 'pesan' => 'Laporan "Kunci Motor" akan ditutup otomatis dalam 24 jam karena tidak ada aktivitas.', 'waktu' => 'Kemarin',
              'aksi' => [['Perpanjang laporan', 'perpanjang-laporan', 'button-danger']]],
             ['jenis' => 'match', 'ikon' => 'found', 'judul' => 'Ada barang temuan yang cocok', 'pesan' => 'Seseorang baru saja melaporkan temuan Earphone yang mirip dengan deskripsi Anda.', 'waktu' => '2 hari yang lalu',
-             'aksi' => [['Lihat detail', 'ajukan-verifikasi-klaim', 'button-outline'], ['Konfirmasi', 'verifikasi-klaim', 'button-navy']]],
+             'aksi' => [['Lihat detail', 'ajukan-verifikasi-klaim', 'button-outline'], ['Konfirmasi', 'ajukan-verifikasi-klaim', 'button-navy']]],
         ],
     ];
 @endphp
