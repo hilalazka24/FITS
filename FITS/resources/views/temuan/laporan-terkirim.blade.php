@@ -7,15 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/temuan.css') }}">
 @endpush
 
-@php
-    // Data contoh. Nanti diisi dari laporan yang baru tersimpan.
-    $ringkasan = [
-        'ID Laporan' => '#T2025-0847',
-        'Barang' => 'Kunci motor',
-        'Lokasi Temuan' => 'Masjid Manarul, Selasar',
-        'Disimpan oleh' => 'Kamu (sementara)',
-    ];
-@endphp
+{{-- Data dari LaporanTemuanController@terkirim: $ringkasan dan $namaPos --}}
 
 @section('page')
     @include('partials.app-bar', ['title' => 'Laporan Terkirim', 'variant' => 'center'])
@@ -47,7 +39,7 @@
             @include('partials.icon', ['name' => 'alarm'])
             <div>
                 <h2>Pengingat Tersimpan</h2>
-                <p>Kamu akan diingatkan jam 08.00 besok untuk menyerahkan barang ke Pos SKK Masjid Manarul.</p>
+                <p>Kamu akan diingatkan jam 08.00 besok untuk menyerahkan barang ke {{ $namaPos }}.</p>
             </div>
         </section>
     </main>
