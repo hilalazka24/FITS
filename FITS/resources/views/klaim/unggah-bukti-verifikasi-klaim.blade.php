@@ -6,13 +6,10 @@
     <link rel="stylesheet" href="{{ asset('css/pages/klaim.css') }}">
 @endpush
 
-@php
-    // Data contoh barang yang diklaim.
-    $barang = ['nama' => 'Dompet Kulit Cokelat', 'lokasi' => 'Kantin GKU', 'ditemukan' => '5 April 2025', 'foto' => 'images/barang/dompet-coklat.jpg'];
-@endphp
+{{-- Data dari KlaimController@bukti: $klaim dan $barang --}}
 
 @section('page')
-    @include('partials.app-bar', ['title' => 'Verifikasi Klaim', 'back' => route('verifikasi-klaim')])
+    @include('partials.app-bar', ['title' => 'Verifikasi Klaim', 'back' => route('ajukan-verifikasi-klaim', $klaim->id_laporan_temuan)])
 
     <main class="page klaim">
         @include('klaim.partials.stepper', ['step' => 2])
@@ -28,7 +25,10 @@
             </div>
         </section>
 
-        <form action="{{ route('klaim-berhasil') }}" method="get">
+        <form action="{{ route('klaim.proses', $klaim->id_klaim) }}" method="post" enctype="multipart/form-data">
+            @csrf
+            @include('partials.form-errors')
+
             <h2 class="klaim-upload-title">Unggah Bukti Pendukung (Opsional)</h2>
             <p class="klaim-upload-note">Contoh: Foto barang saat digunakan atau bukti pembelian.</p>
             <label class="upload-box klaim-upload" data-file-preview>
@@ -38,7 +38,7 @@
             </label>
 
             <label class="klaim-honesty">
-                <input type="checkbox" name="pernyataan" required>
+                <input type="checkbox" name="pernyataan" value="1" required>
                 <span>
                     <strong>Pernyataan Kejujuran</strong>
                     Saya menyatakan dengan sebenar-benarnya bahwa barang ini adalah milik saya.
