@@ -7,11 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/temuan.css') }}">
 @endpush
 
-@php
-    // Data contoh. Nanti diisi dari data langkah 1-2 dan rekomendasi pos terdekat.
-    $barang = ['nama' => 'Dompet Hitam', 'lokasi' => 'DSI Lantai 2', 'waktu' => '3 Apr 2025, 09:42', 'kategori' => 'Dompet/KTP', 'foto' => 'images/barang/dompet-hitam.jpg'];
-    $pos = ['nama' => 'Pos SKK — Gedung DSI', 'jarak' => '~80 m', 'jam' => '08:00–16:00', 'telepon' => '031-599 4151'];
-@endphp
+{{-- Data dari LaporanTemuanController@ringkasan: $barang dan $pos --}}
 
 @section('page')
     @include('partials.app-bar', ['title' => 'Lapor Temuan', 'back' => route('detail-laporan-temuan')])
@@ -53,9 +49,12 @@
             </a>
         </section>
 
-        <a class="button button-blue button-block button-with-icon temuan-send" href="{{ route('laporan-terkirim') }}">
-            Kirim Laporan @include('partials.icon', ['name' => 'send'])
-        </a>
+        <form action="{{ route('lapor-temuan.store') }}" method="post">
+            @csrf
+            <button class="button button-blue button-block button-with-icon temuan-send" type="submit">
+                Kirim Laporan @include('partials.icon', ['name' => 'send'])
+            </button>
+        </form>
         <p class="temuan-disclaimer">Dengan menekan "Kirim Laporan", Anda menyatakan bahwa informasi yang diberikan adalah benar dan bersedia untuk menyerahkan barang ke pos yang dipilih.</p>
     </main>
 
