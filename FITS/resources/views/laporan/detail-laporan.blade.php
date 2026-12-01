@@ -7,14 +7,9 @@
     <link rel="stylesheet" href="{{ asset('css/pages/laporan.css') }}">
 @endpush
 
+{{-- Data dari LaporanController@show: $item, $riwayat, $sisaHari --}}
 @php
-    // Data contoh. Nanti diisi dari laporan + riwayat_laporan.
-    $riwayat = [
-        ['judul' => 'Laporan diterima', 'waktu' => '2 Apr • 10.15', 'ket' => null, 'status' => 'done', 'ikon' => 'check'],
-        ['judul' => 'Sedang diverifikasi', 'waktu' => '2 Apr • 13.40', 'ket' => 'Petugas sedang mencocokkan laporan dengan temuan di lokasi.', 'status' => 'current', 'ikon' => 'hourglass'],
-        ['judul' => 'Barang ditemukan', 'waktu' => 'Menunggu...', 'ket' => null, 'status' => 'pending', 'ikon' => 'pin'],
-        ['judul' => 'Siap diambil', 'waktu' => null, 'ket' => null, 'status' => 'pending', 'ikon' => 'handover'],
-    ];
+    $badge = ['Diverifikasi' => 'badge-yellow', 'Ditemukan' => 'badge-green', 'Selesai' => 'badge-gray'][$item['status']];
 @endphp
 
 @section('page')
@@ -23,12 +18,12 @@
     <main class="page laporan-detail">
         <section class="laporan-hero">
             <div class="laporan-hero__photo">
-                <img src="{{ asset('images/barang/dompet-coklat.jpg') }}" alt="Dompet kulit coklat">
-                <span class="badge badge-yellow">Diverifikasi</span>
+                <img src="{{ asset($item['foto']) }}" alt="{{ $item['nama'] }}">
+                <span class="badge {{ $badge }}">{{ $item['status'] }}</span>
             </div>
             <div class="laporan-hero__body">
-                <h1>Dompet kulit coklat</h1>
-                <p>@include('partials.icon', ['name' => 'calendar']) Dilaporkan 2 Apr 2025 • DSI Lt.2</p>
+                <h1>{{ $item['nama'] }}</h1>
+                <p>@include('partials.icon', ['name' => 'calendar']) Dilaporkan {{ $item['tanggal'] }} • {{ $item['lokasi'] }}</p>
             </div>
         </section>
 
@@ -52,14 +47,16 @@
             </ol>
         </section>
 
+        @if ($sisaHari !== null && $sisaHari <= 3)
         <div class="alert alert-danger laporan-warning">
             @include('partials.icon', ['name' => 'alert'])
             <div>
                 <h2>Peringatan: Laporan akan ditutup</h2>
-                <p>Laporan akan ditutup dalam 3 hari. Perbarui jika belum ditemukan untuk memperpanjang masa aktif.</p>
+                <p>Laporan akan ditutup dalam {{ $sisaHari }} hari. Perbarui jika belum ditemukan untuk memperpanjang masa aktif.</p>
                 <a href="{{ route('perpanjang-laporan') }}">Perpanjang Laporan @include('partials.icon', ['name' => 'chevron-right'])</a>
             </div>
         </div>
+        @endif
     </main>
 
     @include('partials.bottom-nav', ['active' => 'laporan'])
