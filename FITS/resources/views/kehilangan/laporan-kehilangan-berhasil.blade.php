@@ -7,11 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/kehilangan.css') }}">
 @endpush
 
-@php
-    // Data contoh. Nanti diisi dari controller setelah laporan tersimpan.
-    $nomorLaporan = '#FITS-H-2025-0287';
-    $aktifSampai = '17 Apr 2025 (15 hari)';
-@endphp
+{{-- Data dari LaporanKehilanganController@berhasil: $nomorLaporan, $aktifSampai --}}
 
 @section('page')
     @include('partials.app-bar', ['title' => 'Laporan Kehilangan', 'variant' => 'center'])
