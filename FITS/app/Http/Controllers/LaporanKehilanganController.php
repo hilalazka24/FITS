@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\KategoriBarang;
 use App\Models\Laporan;
+use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -86,6 +87,9 @@ class LaporanKehilanganController extends Controller
             }
 
             $laporan->riwayat()->create(['status' => 'Laporan Dikirim', 'waktu' => now()]);
+
+            Notifikasi::kirim($this->idPengguna(), 'Laporan kehilangan dikirim',
+                'Laporan "' . $laporan->nama_barang . '" sudah aktif. Kami kabari jika ada barang temuan yang cocok.');
 
             return $laporan;
         });
