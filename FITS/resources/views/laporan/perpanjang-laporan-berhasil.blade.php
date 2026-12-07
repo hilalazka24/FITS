@@ -6,6 +6,8 @@
     <link rel="stylesheet" href="{{ asset('css/pages/laporan.css') }}">
 @endpush
 
+{{-- Data dari LaporanController@perpanjangBerhasil: $item --}}
+
 @section('page')
     @include('partials.app-bar', ['variant' => 'center'])
 
@@ -17,11 +19,11 @@
         <section class="card perpanjang-result">
             <div class="perpanjang-result__row">
                 <span class="eyebrow">No. Laporan</span>
-                <strong>#FITS-H-2025-0287</strong>
+                <strong>#{{ $item['nomor'] }}</strong>
             </div>
             <div class="perpanjang-result__active">
                 <span class="eyebrow">Aktif Sampai</span>
-                <p><strong>17 Apr 2025</strong> <span class="badge perpanjang-result__days">15 Hari</span></p>
+                <p><strong>{{ $item['aktifSampai'] }}</strong> <span class="badge perpanjang-result__days">{{ $item['sisaHari'] }} Hari</span></p>
             </div>
             <p class="perpanjang-result__note">
                 <span>@include('partials.icon', ['name' => 'history'])</span>
@@ -30,7 +32,7 @@
         </section>
 
         <div class="success-actions perpanjang-actions">
-            <a class="button button-blue button-block button-with-icon" href="{{ route('detail-laporan') }}">
+            <a class="button button-blue button-block button-with-icon" href="{{ route('detail-laporan', $item['id']) }}">
                 @include('partials.icon', ['name' => 'clipboard-check']) Cek Status Laporan
             </a>
             <a class="button button-gray button-block button-with-icon perpanjang-home" href="{{ route('beranda') }}">

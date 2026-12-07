@@ -1,7 +1,6 @@
 (() => {
     'use strict';
 
-    const form = document.getElementById('login-form');
     const password = document.getElementById('password');
     const passwordToggle = document.getElementById('password-toggle');
     const status = document.getElementById('login-status');
@@ -18,19 +17,10 @@
         passwordToggle.setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
     });
 
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        password.value = '';
-        showStatus('Ini adalah preview GUI. Login MyITS SSO belum terhubung; data login tidak dikirim.');
-
-        // Preview: lanjut ke Beranda supaya alur halaman bisa dicoba.
-        if (form.dataset.redirect) {
-            window.location.href = form.dataset.redirect;
-        }
-    });
+    // Form login dikirim ke server (LoginController), jadi tidak dicegat di sini.
 
     document.getElementById('forgot-password').addEventListener('click', () => {
-        showStatus('Pemulihan password belum tersedia pada preview GUI ini.');
+        showStatus('Lupa password diurus lewat MyITS (my.its.ac.id), bukan lewat FITS.');
     });
 
     document.getElementById('login-back').addEventListener('click', () => {
@@ -40,6 +30,6 @@
             return;
         }
 
-        showStatus('Halaman pembuka belum ada desainnya di Figma.');
+        showStatus('Silakan login untuk membuka FITS.');
     });
 })();

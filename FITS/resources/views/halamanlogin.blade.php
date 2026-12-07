@@ -28,11 +28,12 @@
         </section>
 
         <section class="login-card" aria-label="Form login MyITS">
-            <form id="login-form" method="post" action="{{ route('login') }}" data-redirect="{{ route('beranda') }}">
+            {{-- Diproses oleh LoginController@masukSimulasi (mode simulasi MyITS SSO) --}}
+            <form id="login-form" method="post" action="{{ route('login.simulasi') }}">
                 @csrf
                 <div class="form-field">
                     <label class="form-label" for="identity">NRP / Email ITS</label>
-                    <input class="form-input" id="identity" name="identity" type="text" placeholder="Masukkan NRP atau email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                    <input class="form-input" id="identity" name="identity" type="text" placeholder="Masukkan NRP atau email" value="{{ old('identity') }}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
                 </div>
 
                 <div class="form-field login-password-field">
@@ -54,7 +55,15 @@
 
                 <button class="button button-primary login-submit" type="submit">Login</button>
                 <p class="login-return">Setelah login, Anda akan kembali ke <span>FITS</span></p>
-                <p class="login-status" id="login-status" role="status" hidden></p>
+                @if ($errors->any())
+                    <p class="login-status" id="login-status" role="alert">{{ $errors->first() }}</p>
+                @else
+                    <p class="login-status" id="login-status" role="status" hidden></p>
+                @endif
+
+                @if (! empty($simulasi))
+                    <p class="login-status">Mode simulasi: MyITS SSO belum terhubung. Masukkan NRP atau email akun yang sudah terdaftar di FITS; password boleh diisi apa saja.</p>
+                @endif
             </form>
         </section>
 
