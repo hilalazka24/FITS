@@ -17,7 +17,11 @@
             <span class="profil-modal__icon">@include('partials.icon', ['name' => 'alert'])</span>
             <h1 id="judul-keluar">Keluar dari Akun?</h1>
             <p>Apakah Anda yakin ingin keluar? Anda perlu login kembali untuk mengakses fitur laporan dan temuan.</p>
-            <a class="button button-danger button-pill button-block" href="{{ route('login') }}">Keluar</a>
+            {{-- Diproses oleh LoginController@logout --}}
+            <form action="{{ route('logout') }}" method="post">
+                @csrf
+                <button class="button button-danger button-pill button-block" type="submit">Keluar</button>
+            </form>
             <a class="button button-outline button-pill button-block" href="{{ route('profil-akun') }}">Batal</a>
         </section>
     </div>
