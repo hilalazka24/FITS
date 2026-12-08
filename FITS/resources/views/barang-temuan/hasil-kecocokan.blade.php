@@ -7,18 +7,18 @@
     <link rel="stylesheet" href="{{ asset('css/pages/barang-temuan.css') }}">
 @endpush
 
-@php
-    // Data contoh. Nanti diisi dari tabel hasil_kecocokan (urut dari persentase tertinggi).
-    $hasil = [
-        ['nama' => 'Dompet hitam (kulit)', 'lokasi' => 'DSI Lt.2', 'tanggal' => '3 Apr 2025', 'persen' => 92, 'foto' => 'images/barang/dompet-hitam.jpg'],
-        ['nama' => 'Dompet coklat kecil', 'lokasi' => 'Tower ITS', 'tanggal' => '2 Apr 2025', 'persen' => 58, 'foto' => 'images/barang/dompet-coklat-kecil.jpg'],
-    ];
-@endphp
+{{-- Data dari AiController@hasil: $hasil (tabel hasil_kecocokan, urut dari persentase tertinggi) --}}
 
 @section('page')
     @include('partials.app-bar', ['title' => 'Hasil Kecocokan', 'back' => route('ai-filter')])
 
-    <p class="kecocokan-summary">Ditemukan <strong>{{ count($hasil) }} barang</strong> yang cocok dengan deskripsimu.</p>
+    <p class="kecocokan-summary">
+        @if (count($hasil))
+            Ditemukan <strong>{{ count($hasil) }} barang</strong> yang cocok dengan deskripsimu.
+        @else
+            Belum ada laporan barang temuan yang cocok. Coba ubah deskripsi atau cek lagi nanti.
+        @endif
+    </p>
 
     <main class="page kecocokan">
         @foreach ($hasil as $i => $item)
@@ -35,9 +35,9 @@
                         <span style="width: {{ $item['persen'] }}%"></span>
                     </div>
                     @if ($i === 0)
-                        <a class="button button-navy button-block" href="{{ route('ajukan-verifikasi-klaim') }}">Lihat Detail &amp; Klaim</a>
+                        <a class="button button-navy button-block" href="{{ route('ajukan-verifikasi-klaim', $item['id']) }}">Lihat Detail &amp; Klaim</a>
                     @else
-                        <a class="button button-outline button-block" href="{{ route('ajukan-verifikasi-klaim') }}">Lihat Detail</a>
+                        <a class="button button-outline button-block" href="{{ route('ajukan-verifikasi-klaim', $item['id']) }}">Lihat Detail</a>
                     @endif
                 </div>
             </article>
@@ -45,7 +45,7 @@
 
         <div class="alert alert-danger kecocokan-note">
             @include('partials.icon', ['name' => 'info'])
-            <p>Hasil pencocokan dibuat oleh AI dan mungkin tidak selalu akurat. Mohon verifikasi kembali detail barang sebelum klaim.</p>
+            <p>Hasil pencocokan dibuat otomatis dari deskripsimu dan mungkin tidak selalu akurat. Mohon verifikasi kembali detail barang sebelum klaim.</p>
         </div>
     </main>
 

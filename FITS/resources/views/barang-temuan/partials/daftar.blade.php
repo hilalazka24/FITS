@@ -1,16 +1,16 @@
 {{--
     Isi halaman daftar Barang Temuan (dipakai halaman Semua, Dompet/KTP, dan Kunci).
     Parameter:
-    - aktif  : kategori yang sedang dipilih ('semua', 'dompet-ktp', 'kunci', ...)
-    - barang : daftar barang (array)
+    - aktif  : kategori yang sedang dipilih ('semua', 'elektronik', 'dompet-ktp', 'kunci', 'lainnya')
+    - barang : daftar barang dari TemuanController@index
 --}}
 @php
     $kategori = [
-        'semua' => ['label' => 'Semua', 'route' => 'barang-temuan'],
-        'elektronik' => ['label' => 'Elektronik', 'route' => 'barang-temuan'],
-        'dompet-ktp' => ['label' => 'Dompet/KTP', 'route' => 'barang-temuan-dompet-ktp'],
-        'kunci' => ['label' => 'Kunci', 'route' => 'barang-temuan-kunci'],
-        'lainnya' => ['label' => 'Lainnya', 'route' => 'barang-temuan'],
+        'semua' => 'Semua',
+        'elektronik' => 'Elektronik',
+        'dompet-ktp' => 'Dompet/KTP',
+        'kunci' => 'Kunci',
+        'lainnya' => 'Lainnya',
     ];
     // Ikon dan warna untuk tiap status barang.
     $gayaStatus = [
@@ -43,9 +43,9 @@
     </a>
 
     <nav class="chip-group chip-group--scroll temuan-categories" aria-label="Kategori">
-        @foreach ($kategori as $key => $item)
-            <a class="chip {{ $aktif === $key ? 'is-active' : '' }}" href="{{ route($item['route']) }}"
-               @if ($aktif === $key) aria-current="page" @endif>{{ $item['label'] }}</a>
+        @foreach ($kategori as $key => $label)
+            <a class="chip {{ $aktif === $key ? 'is-active' : '' }}" href="{{ route('barang-temuan', $key === 'semua' ? [] : ['kategori' => $key]) }}"
+               @if ($aktif === $key) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
     </nav>
 </div>
@@ -56,7 +56,7 @@
         <button class="temuan-sort" type="button">Terbaru @include('partials.icon', ['name' => 'chevron-down'])</button>
     </div>
 
-    @foreach ($barang as $item)
+    @forelse ($barang as $item)
         <article class="card barang-card">
             <div class="barang-card__photo">
                 <img src="{{ asset($item['foto']) }}" alt="{{ $item['nama'] }}">
@@ -76,11 +76,13 @@
                     <span class="barang-card__status {{ $gayaStatus[$item['status']]['kelas'] }}">
                         @include('partials.icon', ['name' => $gayaStatus[$item['status']]['ikon']]) {{ $item['status'] }}
                     </span>
-                    <a class="button button-sm {{ $item['diklaim'] ? 'button-outline' : 'button-primary' }}" href="{{ route('ajukan-verifikasi-klaim') }}">Detail</a>
+                    <a class="button button-sm {{ $item['diklaim'] ? 'button-outline' : 'button-primary' }}" href="{{ route('ajukan-verifikasi-klaim', $item['id']) }}">Detail</a>
                 </div>
             </div>
         </article>
-    @endforeach
+    @empty
+        <p class="eyebrow">Belum ada barang temuan di kategori ini.</p>
+    @endforelse
 </main>
 
 @if ($aktif !== 'semua')
