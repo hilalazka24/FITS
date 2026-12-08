@@ -4,11 +4,10 @@ namespace App\Http\Controllers;
 
 abstract class Controller
 {
-    // Id pengguna yang sedang login.
-    // Login MyITS SSO belum dibuat, jadi sementara memakai akun uji nomor 1.
+    // Id pengguna yang sedang login (disimpan oleh LoginController saat login berhasil).
     protected function idPengguna(): int
     {
-        return session('id_pengguna', 1);
+        return (int) session('id_pengguna');
     }
 
     // Ubah tanggal menjadi teks bahasa Indonesia, misalnya "3 Apr 2026".

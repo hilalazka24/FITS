@@ -52,6 +52,41 @@ class Laporan extends Model
         return $this->hasMany(RiwayatLaporan::class, 'id_laporan')->orderBy('waktu');
     }
 
+    // Tanggal laporan berakhir: 15 hari sejak dibuat + semua perpanjangan.
+    // Lama perpanjangan disimpan di riwayat_laporan (status "Diperpanjang", keterangan "14 hari ...").
+    public function batasAktif()
+    {
+        $hari = self::MASA_AKTIF_HARI;
+
+        foreach ($this->riwayat as $riwayat) {
+            if ($riwayat->status === 'Diperpanjang') {
+                $hari += (int) $riwayat->keterangan;
+            }
+        }
+
+        return $this->tanggal_dibuat->copy()->addDays($hari);
+    }
+
+    // Label status yang tampil di halaman: Diverifikasi, Ditemukan, atau Selesai.
+    public function labelStatus(): string
+    {
+        if ($this->status === 'Selesai') {
+            return 'Selesai';
+        }
+
+        if ($this->temuan?->status_klaim === 'Sudah Diklaim') {
+            return 'Ditemukan';
+        }
+
+        return 'Diverifikasi';
+    }
+
+    // Lokasi temuan atau lokasi kehilangan, sesuai jenis laporan.
+    public function lokasiBarang(): string
+    {
+        return $this->temuan?->lokasi_temuan ?? $this->kehilangan?->lokasi_kehilangan ?? '-';
+    }
+
     // Alamat foto pertama untuk ditampilkan di halaman (gambar pengganti jika belum ada foto).
     public function urlFoto(): string
     {

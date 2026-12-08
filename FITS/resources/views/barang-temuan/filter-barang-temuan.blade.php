@@ -11,13 +11,7 @@
     <script src="{{ asset('js/pages/filter.js') }}" defer></script>
 @endpush
 
-@php
-    // Pilihan filter. Nanti kategori & lokasi diambil dari database.
-    $kategori = ['Semua', 'Elektronik', 'Dompet/KTP', 'Kunci', 'Lainnya'];
-    $lokasi = ['DSI', 'Tower 1', 'SCC', 'Masjid Manarul', 'Perpustakaan'];
-    $terpilihKategori = 'Dompet/KTP';
-    $terpilihLokasi = ['DSI', 'Tower 1'];
-@endphp
+{{-- Data dari TemuanController@formFilter: $kategori (tabel kategori_barang), $lokasi, dan pilihan terpilih --}}
 
 @section('page')
     <header class="filter-behind">
@@ -55,16 +49,16 @@
         <fieldset class="filter-group">
             <legend>Tanggal Penemuan</legend>
             <div class="filter-dates">
-                <label><span class="sr-only">Dari tanggal</span><input class="input" type="text" name="dari" placeholder="Dari: 1 Apr 2025" data-date-input></label>
-                <label><span class="sr-only">Sampai tanggal</span><input class="input" type="text" name="sampai" placeholder="Sampai: 5 Apr 2025" data-date-input></label>
+                <label><span class="sr-only">Dari tanggal</span><input class="input" type="text" name="dari" placeholder="Dari: 1 Apr 2025" value="{{ $dari }}" data-date-input></label>
+                <label><span class="sr-only">Sampai tanggal</span><input class="input" type="text" name="sampai" placeholder="Sampai: 5 Apr 2025" value="{{ $sampai }}" data-date-input></label>
             </div>
         </fieldset>
 
         <fieldset class="filter-group">
             <legend>Status</legend>
             <div class="chip-group">
-                <label class="chip filter-status"><input type="radio" name="status" value="belum" checked><span>Belum diklaim</span></label>
-                <label class="chip filter-status"><input type="radio" name="status" value="sudah"><span>Sudah diklaim</span></label>
+                <label class="chip filter-status"><input type="radio" name="status" value="belum" @checked($terpilihStatus === 'belum')><span>Belum diklaim</span></label>
+                <label class="chip filter-status"><input type="radio" name="status" value="sudah" @checked($terpilihStatus === 'sudah')><span>Sudah diklaim</span></label>
             </div>
         </fieldset>
 
