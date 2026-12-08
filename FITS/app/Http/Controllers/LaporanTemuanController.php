@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KategoriBarang;
 use App\Models\Laporan;
 use App\Models\LokasiPenyerahan;
+use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -121,6 +122,9 @@ class LaporanTemuanController extends Controller
                 'keterangan' => $pos ? 'Serahkan barang ke ' . $pos->nama_pos : null,
             ]);
 
+            Notifikasi::kirim($this->idPengguna(), 'Laporan temuan dikirim',
+                'Terima kasih! Serahkan "' . $laporan->nama_barang . '" ke ' . ($pos?->nama_pos ?? 'pos drop-off') . '.');
+
             return $laporan;
         });
 
@@ -145,6 +149,31 @@ class LaporanTemuanController extends Controller
                 'Disimpan oleh' => 'Kamu (sementara)',
             ],
             'namaPos' => $laporan->temuan->lokasiPenyerahan?->nama_pos ?? 'pos drop-off terdekat',
+        ]);
+    }
+
+    // Peta pos drop-off. Tanpa id: pos yang disarankan untuk laporan yang sedang dibuat.
+    public function posPenyerahan($idLokasi = null)
+    {
+        if ($idLokasi) {
+            $pos = LokasiPenyerahan::findOrFail($idLokasi);
+        } elseif (session('temuan.detail')) {
+            $pos = $this->cariPosTerdekat(session('temuan.detail.lokasi_temuan'));
+        } else {
+            $pos = LokasiPenyerahan::orderBy('id_lokasi')->firstOrFail();
+        }
+
+        return view('temuan.peta-pos-penyerahan-barang', [
+            'pos' => [
+                'nama' => $pos->nama_pos,
+                'jarak' => $pos->gedung,
+                'jam' => $pos->jam_operasional,
+                'kontak' => $pos->kontak_petugas ?? '-',
+                'status' => 'Menerima Barang',
+                'peta' => 'https://www.google.com/maps/search/?api=1&query=' . urlencode($pos->gedung . ' ITS Surabaya'),
+            ],
+            // Tombol kembali: ke ringkasan jika sedang membuat laporan temuan.
+            'kembali' => session('temuan.detail') ? route('kirim-laporan') : route('beranda'),
         ]);
     }
 

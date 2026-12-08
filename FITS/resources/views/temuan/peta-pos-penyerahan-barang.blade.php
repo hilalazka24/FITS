@@ -7,17 +7,14 @@
     <link rel="stylesheet" href="{{ asset('css/pages/temuan.css') }}">
 @endpush
 
-@php
-    // Data contoh. Nanti diisi dari tabel lokasi_penyerahan.
-    $pos = ['nama' => 'Pos SKK - Gedung DSI', 'jarak' => '250m', 'jam' => '08:00 - 16:00', 'kontak' => '0812-3456-7890', 'status' => 'Menerima Barang'];
-@endphp
+{{-- Data dari LaporanTemuanController@posPenyerahan: $pos dan $kembali --}}
 
 @section('page')
     <main class="peta">
         <img class="peta__map" src="{{ asset('images/peta-pos.jpg') }}" alt="Peta kampus ITS dengan lokasi pos drop-off">
 
         <div class="peta__top">
-            <a class="peta__round" href="{{ route('kirim-laporan') }}" aria-label="Kembali">@include('partials.icon', ['name' => 'back'])</a>
+            <a class="peta__round" href="{{ $kembali }}" aria-label="Kembali">@include('partials.icon', ['name' => 'back'])</a>
             <span class="peta__chip">Pos Drop-off</span>
             <button class="peta__round" type="button" aria-label="Lokasi saya">@include('partials.icon', ['name' => 'target'])</button>
         </div>
@@ -39,7 +36,7 @@
 
             <div class="peta__actions">
                 <a class="button button-gray" href="{{ route('beranda') }}">Kembali ke Beranda</a>
-                <a class="button button-navy button-with-icon" href="https://www.google.com/maps/search/?api=1&query=Gedung+DSI+ITS+Surabaya" target="_blank" rel="noopener">
+                <a class="button button-navy button-with-icon" href="{{ $pos['peta'] }}" target="_blank" rel="noopener">
                     @include('partials.icon', ['name' => 'directions']) Buka Petunjuk Arah
                 </a>
             </div>
