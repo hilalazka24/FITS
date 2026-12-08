@@ -28,6 +28,10 @@ class KlaimController extends Controller
             return back()->withErrors(['klaim' => 'Barang ini sudah diklaim oleh pemiliknya.']);
         }
 
+        if ($temuan->laporan->id_pengguna === $this->idPengguna()) {
+            return back()->withErrors(['klaim' => 'Ini barang temuan yang kamu laporkan sendiri, jadi tidak bisa diklaim.']);
+        }
+
         if ($this->daftarPertanyaan($temuan->id_laporan)->isEmpty()) {
             return back()->withErrors(['klaim' => 'Barang ini belum punya pertanyaan verifikasi. Silakan datang ke pos untuk verifikasi langsung.']);
         }
@@ -163,18 +167,10 @@ class KlaimController extends Controller
             ]);
 
             // Kabari pemilik barang dan penemu barang.
-            Notifikasi::create([
-                'id_pengguna' => $klaim->id_pengguna,
-                'judul' => 'Klaim berhasil',
-                'pesan' => 'Ambil "' . $temuan->laporan->nama_barang . '" di pos dengan kode ' . $klaim->kode_klaim . '.',
-                'waktu' => now(),
-            ]);
-            Notifikasi::create([
-                'id_pengguna' => $temuan->laporan->id_pengguna,
-                'judul' => 'Barang temuanmu sudah diklaim',
-                'pesan' => '"' . $temuan->laporan->nama_barang . '" sudah diverifikasi pemiliknya. Terima kasih!',
-                'waktu' => now(),
-            ]);
+            Notifikasi::kirim($klaim->id_pengguna, 'Klaim berhasil',
+                'Ambil "' . $temuan->laporan->nama_barang . '" di pos dengan kode ' . $klaim->kode_klaim . '.');
+            Notifikasi::kirim($temuan->laporan->id_pengguna, 'Barang temuanmu sudah diklaim',
+                '"' . $temuan->laporan->nama_barang . '" sudah diverifikasi pemiliknya. Terima kasih!');
         });
 
         return redirect()->route('klaim-berhasil', $klaim->id_klaim);
