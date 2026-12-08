@@ -53,7 +53,7 @@
             <div>
                 <h2>Peringatan: Laporan akan ditutup</h2>
                 <p>Laporan akan ditutup dalam {{ $sisaHari }} hari. Perbarui jika belum ditemukan untuk memperpanjang masa aktif.</p>
-                <a href="{{ route('perpanjang-laporan') }}">Perpanjang Laporan @include('partials.icon', ['name' => 'chevron-right'])</a>
+                <a href="{{ route('perpanjang-laporan', $item['id']) }}">Perpanjang Laporan @include('partials.icon', ['name' => 'chevron-right'])</a>
             </div>
         </div>
         @endif

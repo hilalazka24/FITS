@@ -1,6 +1,6 @@
 {{--
     Isi halaman Laporan Saya (dipakai tab Semua, Aktif, dan Selesai).
-    Parameter: aktif = 'semua' | 'aktif' | 'selesai', laporan = daftar laporan (array)
+    Parameter: aktif = 'semua' | 'aktif' | 'selesai', laporan = daftar laporan dari LaporanController@index
 --}}
 @php
     $tab = [
@@ -27,7 +27,7 @@
 
     @forelse ($laporan as $item)
         @php [$badge, $ikon] = $gayaStatus[$item['status']]; @endphp
-        <a class="card item-row laporan-card {{ $item['status'] === 'Selesai' ? 'is-done' : '' }}" href="{{ route('detail-laporan') }}">
+        <a class="card item-row laporan-card {{ $item['status'] === 'Selesai' ? 'is-done' : '' }}" href="{{ route('detail-laporan', $item['id']) }}">
             <img class="item-row__thumb" src="{{ asset($item['foto']) }}" alt="" width="80" height="80">
             <div class="item-row__body">
                 <h2 class="item-row__title">{{ $item['nama'] }}</h2>
