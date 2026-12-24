@@ -6,29 +6,41 @@ use App\Models\KategoriBarang;
 use App\Models\Laporan;
 use App\Models\LokasiPenyerahan;
 use App\Models\Notifikasi;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
-// Use case: Melaporkan Temuan Barang
+/**
+ * laporan_temuan_controller (CDR Gambar 2.2)
+ * Use case: Melaporkan Temuan + Melampirkan foto barang (FR-03, FR-04, FR-08, FR-09)
+ * PIC: Ahmad 'Aaqila Akbar
+ */
 class LaporanTemuanController extends Controller
 {
-    // Langkah 1: halaman ambil/unggah foto barang.
-    public function create()
+    /**
+     * CDR: create(): view
+     * Langkah 1: halaman ambil/unggah foto barang.
+     */
+    public function create(): View
     {
         $foto = session('temuan.foto');
 
         // Jika foto sudah diunggah, tampilkan halaman dengan pratinjau foto dan tombol Lanjut aktif.
         $halaman = $foto ? 'temuan.unggah-foto-laporan-temuan' : 'temuan.lapor-temuan';
 
-        return view($halaman, ['foto' => $foto ? 'storage/' . $foto : null]);
+        return view($halaman, ['foto' => $foto ? 'storage/'.$foto : null]);
     }
 
-    // Langkah 1 dikirim: periksa foto lalu simpan di storage/app/public/foto-barang.
-    public function unggahFoto(Request $request)
+    /**
+     * CDR: unggah_foto(file: uploaded_file): string
+     * Langkah 1 dikirim: foto dari kamera atau galeri disimpan di storage/app/public/foto-barang.
+     */
+    public function unggah_foto(Request $request): RedirectResponse
     {
-        $this->validasiFoto($request);
+        $request->validate(['foto' => 'required|image|max:5120'], $this->pesan_validasi());
 
         // Hapus foto lama jika pengguna mengganti foto.
         if (session('temuan.foto')) {
@@ -40,42 +52,65 @@ class LaporanTemuanController extends Controller
         return redirect()->route('unggah-foto-laporan-temuan');
     }
 
-    // Langkah 2: form nama barang, kategori, lokasi, dan tanggal.
-    public function detail()
+    /**
+     * Tambahan (formDetail() di sequence diagram 5.3.c): langkah 2, form detail barang.
+     * Pilihan kategori diambil dari tabel kategori_barang.
+     */
+    public function form_detail(): RedirectResponse|View
     {
         if (! session('temuan.foto')) {
             return redirect()->route('lapor-temuan');
         }
 
-        return view('temuan.detail-laporan-temuan', ['isian' => session('temuan.detail', [])]);
+        return view('temuan.detail-laporan-temuan', [
+            'kategori' => KategoriBarang::orderBy('id_kategori')->get(),
+            'isian' => session('temuan.detail', []),
+        ]);
     }
 
-    // Langkah 2 dikirim: periksa isian lalu simpan sementara di session.
-    public function simpanDetail(Request $request)
+    /**
+     * CDR: ringkasan(data: array): view
+     * POST: periksa isian langkah 2 lalu simpan sementara di session.
+     * GET : tampilkan ringkasan laporan dan pos penyerahan terdekat (FR-04).
+     */
+    public function ringkasan(Request $request): RedirectResponse|View
     {
-        session(['temuan.detail' => $this->validasiData($request)]);
+        if ($request->isMethod('post')) {
+            $data = $request->validate([
+                'nama_barang' => 'required|max:100',
+                'id_kategori' => 'required|integer|exists:kategori_barang,id_kategori',
+                'lokasi_temuan' => 'required|max:150',
+                'tanggal_temu' => 'nullable|date|before_or_equal:today',
+                'deskripsi' => 'nullable|max:1000',
+                'pertanyaan' => 'array',
+                'pertanyaan.*' => 'nullable|max:255',
+                'jawaban' => 'array',
+                'jawaban.*' => 'nullable|max:255',
+            ], $this->pesan_validasi(), ['id_kategori' => 'Kategori', 'lokasi_temuan' => 'Lokasi penemuan']);
 
-        return redirect()->route('kirim-laporan');
-    }
+            // Pertanyaan verifikasi untuk calon pemilik (dicocokkan oleh KlaimController).
+            $this->pasangkan_pertanyaan($data['pertanyaan'] ?? [], $data['jawaban'] ?? []);
 
-    // Langkah 3: ringkasan laporan dan pos drop-off yang disarankan.
-    public function ringkasan()
-    {
+            session(['temuan.detail' => $data]);
+
+            return redirect()->route('kirim-laporan');
+        }
+
         $foto = session('temuan.foto');
         $isian = session('temuan.detail');
         if (! $foto || ! $isian) {
             return redirect()->route('lapor-temuan');
         }
 
-        $pos = $this->cariPosTerdekat($isian['lokasi_temuan']);
+        $pos = $this->tentukan_pos_terdekat($isian['lokasi_temuan']);
 
         return view('temuan.kirim-laporan', [
             'barang' => [
                 'nama' => $isian['nama_barang'],
                 'lokasi' => $isian['lokasi_temuan'],
-                'waktu' => $this->tanggal(isset($isian['tanggal_temu']) ? now()->parse($isian['tanggal_temu']) : now()),
-                'kategori' => $isian['kategori'],
-                'foto' => 'storage/' . $foto,
+                'waktu' => $this->tanggal(! empty($isian['tanggal_temu']) ? now()->parse($isian['tanggal_temu']) : now()),
+                'kategori' => KategoriBarang::find($isian['id_kategori'])?->nama_kategori ?? '-',
+                'foto' => 'storage/'.$foto,
             ],
             'pos' => [
                 'nama' => $pos?->nama_pos ?? 'Belum ada pos',
@@ -86,8 +121,34 @@ class LaporanTemuanController extends Controller
         ]);
     }
 
-    // Tombol "Kirim Laporan": simpan semua data ke database.
-    public function store()
+    /**
+     * CDR: tentukan_pos_terdekat(lokasi: string): lokasi_penyerahan
+     * Cari pos yang nama gedungnya disebut di lokasi temuan. Jika tidak ada, pakai pos pertama.
+     */
+    public function tentukan_pos_terdekat(string $lokasi): ?LokasiPenyerahan
+    {
+        $semuaPos = LokasiPenyerahan::orderBy('id_lokasi')->get();
+
+        foreach ($semuaPos as $pos) {
+            $kata = Str::of($pos->gedung.' '.$pos->nama_pos)->lower()
+                ->replace(['gedung', 'pos', 'drop-off', '(', ')'], ' ')
+                ->squish()->explode(' ');
+
+            foreach ($kata as $k) {
+                if (strlen($k) >= 3 && Str::contains($lokasi, $k, true)) {
+                    return $pos;
+                }
+            }
+        }
+
+        return $semuaPos->first();
+    }
+
+    /**
+     * CDR: store(data: array, id_pengguna: int): view
+     * Tombol "Kirim Laporan": simpan laporan, foto, pertanyaan verifikasi, dan riwayat ke database.
+     */
+    public function store(): RedirectResponse
     {
         $foto = session('temuan.foto');
         $isian = session('temuan.detail');
@@ -95,16 +156,21 @@ class LaporanTemuanController extends Controller
             return redirect()->route('lapor-temuan');
         }
 
-        $laporan = DB::transaction(function () use ($foto, $isian) {
-            $kategori = KategoriBarang::where('nama_kategori', $isian['kategori'])->firstOrFail();
-            $pos = $this->cariPosTerdekat($isian['lokasi_temuan']);
+        $idPengguna = $this->id_pengguna();
+        $pertanyaan = $this->pasangkan_pertanyaan($isian['pertanyaan'] ?? [], $isian['jawaban'] ?? []);
+        $urlFoto = $this->unggah_foto_ke_supabase($foto);
+
+        $laporan = DB::transaction(function () use ($urlFoto, $isian, $idPengguna, $pertanyaan) {
+            $pos = $this->tentukan_pos_terdekat($isian['lokasi_temuan']);
 
             $laporan = Laporan::create([
-                'nomor_laporan' => $this->buatNomorLaporan(),
-                'id_pengguna' => $this->idPengguna(),
-                'id_kategori' => $kategori->id_kategori,
+                'nomor_laporan' => $this->buat_nomor_laporan(),
+                'id_pengguna' => $idPengguna,
+                'id_kategori' => $isian['id_kategori'],
                 'jenis' => 'temuan',
                 'nama_barang' => $isian['nama_barang'],
+                'deskripsi' => $isian['deskripsi'] ?? null,
+                'status' => 'Aktif',
                 'tanggal_dibuat' => now(),
             ]);
 
@@ -112,38 +178,50 @@ class LaporanTemuanController extends Controller
                 'tanggal_temu' => $isian['tanggal_temu'] ?? now()->toDateString(),
                 'lokasi_temuan' => $isian['lokasi_temuan'],
                 'id_lokasi_penyerahan' => $pos?->id_lokasi,
+                'status_klaim' => 'Belum Diklaim',
             ]);
 
-            $laporan->foto()->create(['url_foto' => $foto]);
+            $laporan->foto()->create(['url_foto' => $urlFoto]);
+
+            foreach ($pertanyaan as $item) {
+                $laporan->pertanyaan()->create($item);
+            }
 
             $laporan->riwayat()->create([
                 'status' => 'Laporan Dikirim',
                 'waktu' => now(),
-                'keterangan' => $pos ? 'Serahkan barang ke ' . $pos->nama_pos : null,
+                'keterangan' => $pos ? 'Serahkan barang ke '.$pos->nama_pos : null,
             ]);
 
-            Notifikasi::kirim($this->idPengguna(), 'Laporan temuan dikirim',
-                'Terima kasih! Serahkan "' . $laporan->nama_barang . '" ke ' . ($pos?->nama_pos ?? 'pos drop-off') . '.');
+            Notifikasi::kirim($idPengguna, 'Laporan temuan dikirim',
+                'Terima kasih! Serahkan "'.$laporan->nama_barang.'" ke '.($pos?->nama_pos ?? 'pos drop-off').'.');
 
             return $laporan;
         });
+
+        // Salinan sementara di laptop tidak diperlukan lagi setelah foto ada di Supabase.
+        if ($urlFoto !== $foto) {
+            Storage::disk('public')->delete($foto);
+        }
 
         session()->forget('temuan');
 
         return redirect()->route('laporan-terkirim', $laporan->id_laporan);
     }
 
-    // Halaman "Laporan Terkirim".
-    public function terkirim($idLaporan)
+    /**
+     * Tambahan (di luar CDR): halaman "Laporan Terkirim".
+     */
+    public function terkirim(int $idLaporan): View
     {
         $laporan = Laporan::with('temuan.lokasiPenyerahan')
             ->where('jenis', 'temuan')
-            ->where('id_pengguna', $this->idPengguna())
+            ->where('id_pengguna', $this->id_pengguna())
             ->findOrFail($idLaporan);
 
         return view('temuan.laporan-terkirim', [
             'ringkasan' => [
-                'ID Laporan' => '#' . $laporan->nomor_laporan,
+                'ID Laporan' => '#'.$laporan->nomor_laporan,
                 'Barang' => $laporan->nama_barang,
                 'Lokasi Temuan' => $laporan->temuan->lokasi_temuan,
                 'Disimpan oleh' => 'Kamu (sementara)',
@@ -152,13 +230,16 @@ class LaporanTemuanController extends Controller
         ]);
     }
 
-    // Peta pos drop-off. Tanpa id: pos yang disarankan untuk laporan yang sedang dibuat.
-    public function posPenyerahan($idLokasi = null)
+    /**
+     * Tambahan (di luar CDR): peta pos penyerahan.
+     * Tanpa id: pos yang disarankan untuk laporan yang sedang dibuat.
+     */
+    public function pos_penyerahan(?int $idLokasi = null): View
     {
         if ($idLokasi) {
             $pos = LokasiPenyerahan::findOrFail($idLokasi);
         } elseif (session('temuan.detail')) {
-            $pos = $this->cariPosTerdekat(session('temuan.detail.lokasi_temuan'));
+            $pos = $this->tentukan_pos_terdekat(session('temuan.detail.lokasi_temuan'));
         } else {
             $pos = LokasiPenyerahan::orderBy('id_lokasi')->firstOrFail();
         }
@@ -170,54 +251,23 @@ class LaporanTemuanController extends Controller
                 'jam' => $pos->jam_operasional,
                 'kontak' => $pos->kontak_petugas ?? '-',
                 'status' => 'Menerima Barang',
-                'peta' => 'https://www.google.com/maps/search/?api=1&query=' . urlencode($pos->gedung . ' ITS Surabaya'),
+                'peta' => 'https://www.google.com/maps/search/?api=1&query='.urlencode($pos->gedung.' ITS Surabaya'),
             ],
             // Tombol kembali: ke ringkasan jika sedang membuat laporan temuan.
             'kembali' => session('temuan.detail') ? route('kirim-laporan') : route('beranda'),
         ]);
     }
 
-    // Foto wajib berupa gambar, maksimal 5 MB.
-    private function validasiFoto(Request $request): void
+    /**
+     * Nomor laporan temuan, contoh: FITS-T-2026-0002
+     * (sequence diagram 5.3.c: buatNomorLaporan())
+     */
+    private function buat_nomor_laporan(): string
     {
-        $request->validate(['foto' => 'required|image|max:5120'], $this->pesanValidasi());
-    }
+        $awalan = 'FITS-T-'.now()->year.'-';
+        $terakhir = Laporan::where('nomor_laporan', 'like', $awalan.'%')->max('nomor_laporan');
+        $urutan = $terakhir ? (int) substr($terakhir, strlen($awalan)) + 1 : 1;
 
-    // Periksa isian langkah 2.
-    private function validasiData(Request $request): array
-    {
-        return $request->validate([
-            'nama_barang' => 'required|max:100',
-            'kategori' => 'required|exists:kategori_barang,nama_kategori',
-            'lokasi_temuan' => 'required|max:150',
-            'tanggal_temu' => 'nullable|date|before_or_equal:today',
-        ], $this->pesanValidasi());
-    }
-
-    // Cari pos yang nama gedungnya disebut di lokasi temuan. Jika tidak ada, pakai pos pertama.
-    private function cariPosTerdekat(string $lokasiTemuan): ?LokasiPenyerahan
-    {
-        $semuaPos = LokasiPenyerahan::orderBy('id_lokasi')->get();
-
-        foreach ($semuaPos as $pos) {
-            $kata = Str::of($pos->gedung)->lower()->replace(['gedung', '(', ')'], '')->squish()->explode(' ');
-
-            foreach ($kata as $k) {
-                if (strlen($k) >= 3 && Str::contains($lokasiTemuan, $k, true)) {
-                    return $pos;
-                }
-            }
-        }
-
-        return $semuaPos->first();
-    }
-
-    // Nomor laporan temuan, contoh: FITS-T-2026-0002
-    private function buatNomorLaporan(): string
-    {
-        $awalan = 'FITS-T-' . now()->year . '-';
-        $urutan = Laporan::where('nomor_laporan', 'like', $awalan . '%')->count() + 1;
-
-        return $awalan . str_pad($urutan, 4, '0', STR_PAD_LEFT);
+        return $awalan.str_pad((string) $urutan, 4, '0', STR_PAD_LEFT);
     }
 }

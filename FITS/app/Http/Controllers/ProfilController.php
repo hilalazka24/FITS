@@ -4,41 +4,44 @@ namespace App\Http\Controllers;
 
 use App\Models\AkunPengguna;
 use App\Models\Notifikasi;
-use App\Models\PusatBantuan;
+use Illuminate\View\View;
 
-// Use case: Melihat Profil Akun (+ Pusat Bantuan dan dialog Keluar)
+/**
+ * profil_controller (CDR Gambar 2.2)
+ * Use case: Melihat profile (FR-22) + dialog Keluar dari akun (FR-23)
+ * PIC: Ahmad 'Aaqila Akbar (PIC "Melihat Profil Akun" di CDR masih "-")
+ */
 class ProfilController extends Controller
 {
-    // Halaman profil: nama, NRP, departemen.
-    public function index()
+    /**
+     * CDR: show(id_pengguna: int): view
+     * Halaman profil: nama, NRP, departemen dari tabel akun_pengguna.
+     */
+    public function show(): View
     {
-        return view('profil.profil-akun', $this->dataProfil());
+        return view('profil.profil-akun', $this->data_profil());
     }
 
-    // Halaman Pusat Bantuan: daftar FAQ dan kontak pengelola.
-    public function bantuan()
+    /**
+     * Tambahan (di luar CDR): dialog "Keluar dari Akun?".
+     * Tombol Keluar di dialog diproses oleh LoginController::keluar().
+     */
+    public function konfirmasi_keluar(): View
     {
-        $faq = PusatBantuan::orderBy('id_bantuan')->get();
-
-        return view('profil.pusat-bantuan', [
-            'faq' => $faq,
-            'kontak' => $faq->pluck('kontak_pengelola')->filter()->first() ?? '-',
-        ]);
+        return view('profil.keluar-akun', $this->data_profil());
     }
 
-    // Dialog "Keluar dari Akun?" (tombol Keluar diproses oleh LoginController@logout).
-    public function keluar()
+    /**
+     * Data yang dipakai halaman profil dan dialog keluar.
+     *
+     * @return array{pengguna: array{nama: string, nrp: string, departemen: string, foto: string}, jumlahNotif: int}
+     */
+    private function data_profil(): array
     {
-        return view('profil.keluar-akun', $this->dataProfil());
-    }
+        $akun = AkunPengguna::findOrFail($this->id_pengguna());
 
-    // Data yang dipakai halaman profil dan dialog keluar.
-    private function dataProfil(): array
-    {
-        $akun = AkunPengguna::findOrFail($this->idPengguna());
-
-        $foto = $akun->foto_profil && file_exists(public_path('storage/' . $akun->foto_profil))
-            ? 'storage/' . $akun->foto_profil
+        $foto = $akun->foto_profil && file_exists(public_path('storage/'.$akun->foto_profil))
+            ? 'storage/'.$akun->foto_profil
             : 'images/avatar.jpg';
 
         return [

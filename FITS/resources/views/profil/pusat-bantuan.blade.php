@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/profil.css') }}">
 @endpush
 
-{{-- Data dari ProfilController@bantuan: $faq (tabel pusat_bantuan) dan $kontak.
+{{-- Data dari BantuanController::index(): $faq (tabel pusat_bantuan) dan $kontak.
      Halaman ini belum ada desainnya di Figma; memakai gaya halaman Pengaturan Akun. --}}
 
 @section('page')
