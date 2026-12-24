@@ -5,19 +5,31 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/pages/temuan.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/peta-lokasi.css') }}">
 @endpush
 
-{{-- Data dari LaporanTemuanController@posPenyerahan: $pos dan $kembali --}}
+@push('scripts')
+    <script src="{{ asset('js/peta-lokasi.js') }}" defer></script>
+@endpush
+
+{{-- Data dari LaporanTemuanController::pos_penyerahan(): $pos dan $kembali --}}
 
 @section('page')
-    <main class="peta">
-        <img class="peta__map" src="{{ asset('images/peta-pos.jpg') }}" alt="Peta kampus ITS dengan lokasi pos drop-off">
+    {{-- Peta kampus ITS dari OpenStreetMap (bisa digeser/zoom); tombol target menampilkan posisi pengguna. --}}
+    <main class="peta" data-peta data-hanya-lihat data-lat="-7.2820" data-lng="112.7950" data-zoom="16">
+        <div class="peta__map" data-peta-kanvas tabindex="0" role="img" aria-label="Peta kampus ITS"></div>
 
         <div class="peta__top">
             <a class="peta__round" href="{{ $kembali }}" aria-label="Kembali">@include('partials.icon', ['name' => 'back'])</a>
             <span class="peta__chip">Pos Drop-off</span>
-            <button class="peta__round" type="button" aria-label="Lokasi saya">@include('partials.icon', ['name' => 'target'])</button>
+            <button class="peta__round" type="button" aria-label="Lokasi saya" data-peta-gps>@include('partials.icon', ['name' => 'target'])</button>
         </div>
+
+        <div class="peta-lokasi__zoom peta__zoom">
+            <button type="button" data-peta-zoom="1" aria-label="Perbesar peta">+</button>
+            <button type="button" data-peta-zoom="-1" aria-label="Perkecil peta">&minus;</button>
+        </div>
+        <span class="peta-lokasi__atribusi peta__atribusi">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
 
         <section class="peta__sheet">
             <div class="peta__head">
