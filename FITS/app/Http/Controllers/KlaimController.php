@@ -7,47 +7,60 @@ use App\Models\LaporanTemuan;
 use App\Models\Notifikasi;
 use App\Models\PertanyaanVerifikasi;
 use App\Models\VerifikasiKlaimBarang;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
-// Use case: Mengajukan Klaim Barang
+/**
+ * klaim_controller (CDR Gambar 2.2)
+ * Use case: Mengajukan klaim barang, Memverifikasi kepemilikan, Mengunggah bukti pendukung (FR-15 - FR-19)
+ * PIC: Alwida Rahmat
+ */
 class KlaimController extends Controller
 {
-    // Batas klaim gagal untuk satu barang (mencegah menebak-nebak jawaban).
+    /**
+     * Batas klaim gagal untuk satu barang (mencegah menebak-nebak jawaban).
+     */
     private const MAKS_GAGAL = 3;
 
-    // Tombol "Ajukan Klaim" di halaman detail barang.
-    public function ajukan(Request $request)
+    /**
+     * CDR: ajukan(id_laporan: int, id_pengguna: int): view
+     * Tombol "Ajukan Klaim" di halaman detail barang (FR-15).
+     */
+    public function ajukan(Request $request): RedirectResponse
     {
         $request->validate(['id_laporan' => 'required|integer']);
 
-        $temuan = LaporanTemuan::findOrFail($request->id_laporan);
+        $temuan = LaporanTemuan::with('laporan')->findOrFail($request->id_laporan);
+        $idPengguna = $this->id_pengguna();
 
         if ($temuan->status_klaim === 'Sudah Diklaim') {
             return back()->withErrors(['klaim' => 'Barang ini sudah diklaim oleh pemiliknya.']);
         }
 
-        if ($temuan->laporan->id_pengguna === $this->idPengguna()) {
+        if ($temuan->laporan->id_pengguna === $idPengguna) {
             return back()->withErrors(['klaim' => 'Ini barang temuan yang kamu laporkan sendiri, jadi tidak bisa diklaim.']);
         }
 
-        if ($this->daftarPertanyaan($temuan->id_laporan)->isEmpty()) {
+        if ($this->daftar_pertanyaan($temuan->id_laporan)->isEmpty()) {
             return back()->withErrors(['klaim' => 'Barang ini belum punya pertanyaan verifikasi. Silakan datang ke pos untuk verifikasi langsung.']);
         }
 
         $jumlahGagal = KlaimBarang::where('id_laporan_temuan', $temuan->id_laporan)
-            ->where('id_pengguna', $this->idPengguna())
+            ->where('id_pengguna', $idPengguna)
             ->where('status', 'Gagal')
             ->count();
 
         if ($jumlahGagal >= self::MAKS_GAGAL) {
-            return back()->withErrors(['klaim' => 'Kamu sudah ' . self::MAKS_GAGAL . ' kali gagal verifikasi. Silakan datang ke pos untuk verifikasi langsung.']);
+            return back()->withErrors(['klaim' => 'Kamu sudah '.self::MAKS_GAGAL.' kali gagal verifikasi. Silakan datang ke pos untuk verifikasi langsung.']);
         }
 
-        // Pakai klaim lama yang masih menunggu, atau buat klaim baru.
+        // Pakai klaim lama yang masih menunggu, atau buat klaim baru di tabel klaim_barang.
         $klaim = KlaimBarang::firstOrCreate(
-            ['id_laporan_temuan' => $temuan->id_laporan, 'id_pengguna' => $this->idPengguna(), 'status' => 'Menunggu Verifikasi'],
+            ['id_laporan_temuan' => $temuan->id_laporan, 'id_pengguna' => $idPengguna, 'status' => 'Menunggu Verifikasi'],
             ['tanggal_klaim' => now()]
         );
 
@@ -58,10 +71,12 @@ class KlaimController extends Controller
         return redirect()->route('verifikasi-klaim', $klaim->id_klaim);
     }
 
-    // Langkah 1: tampilkan pertanyaan verifikasi.
-    public function verifikasi($idKlaim)
+    /**
+     * Tambahan (di luar CDR): langkah 1, tampilkan pertanyaan verifikasi.
+     */
+    public function verifikasi(int $idKlaim): RedirectResponse|View
     {
-        $klaim = $this->klaimSaya($idKlaim);
+        $klaim = $this->klaim_saya($idKlaim);
 
         if ($klaim->status !== 'Menunggu Verifikasi') {
             return redirect()->route('ajukan-verifikasi-klaim', $klaim->id_laporan_temuan);
@@ -69,14 +84,18 @@ class KlaimController extends Controller
 
         return view('klaim.verifikasi-klaim', [
             'klaim' => $klaim,
-            'pertanyaan' => $this->daftarPertanyaan($klaim->id_laporan_temuan)->pluck('pertanyaan'),
+            'pertanyaan' => $this->daftar_pertanyaan($klaim->id_laporan_temuan)->pluck('pertanyaan'),
         ]);
     }
 
-    // Langkah 1 dikirim: cocokkan jawaban dengan jawaban yang benar.
-    public function periksaJawaban(Request $request, $idKlaim)
+    /**
+     * CDR: periksa_jawaban(id_klaim: int, jawaban: array): boolean
+     * Langkah 1 dikirim: cocokkan jawaban dengan jawaban dari pelapor (FR-16, FR-19).
+     * Hasilnya disimpan di tabel verifikasi_klaim_barang.
+     */
+    public function periksa_jawaban(Request $request, int $idKlaim): RedirectResponse
     {
-        $klaim = $this->klaimSaya($idKlaim);
+        $klaim = $this->klaim_saya($idKlaim);
 
         if ($klaim->status !== 'Menunggu Verifikasi') {
             return redirect()->route('ajukan-verifikasi-klaim', $klaim->id_laporan_temuan);
@@ -85,10 +104,10 @@ class KlaimController extends Controller
         $request->validate([
             'jawaban' => 'required|array',
             'jawaban.*' => 'required|max:255',
-        ], $this->pesanValidasi());
+        ], $this->pesan_validasi());
 
-        $jawabanBenar = $this->daftarPertanyaan($klaim->id_laporan_temuan)->pluck('jawaban')->all();
-        $cocok = $this->cocokkanJawaban($request->jawaban, $jawabanBenar);
+        $jawabanBenar = $this->daftar_pertanyaan($klaim->id_laporan_temuan)->pluck('jawaban')->all();
+        $cocok = $this->cocokkan_jawaban($request->jawaban, $jawabanBenar);
 
         VerifikasiKlaimBarang::updateOrCreate(
             ['id_klaim' => $klaim->id_klaim],
@@ -105,10 +124,12 @@ class KlaimController extends Controller
         return redirect()->route('unggah-bukti-verifikasi-klaim', $klaim->id_klaim);
     }
 
-    // Langkah 2: halaman unggah bukti pendukung.
-    public function bukti($idKlaim)
+    /**
+     * Tambahan (di luar CDR): langkah 2, halaman unggah bukti pendukung.
+     */
+    public function bukti(int $idKlaim): RedirectResponse|View
     {
-        $klaim = $this->klaimSaya($idKlaim);
+        $klaim = $this->klaim_saya($idKlaim);
 
         if ($klaim->status !== 'Menunggu Verifikasi' || $klaim->verifikasi?->hasil !== 'Berhasil') {
             return redirect()->route('ajukan-verifikasi-klaim', $klaim->id_laporan_temuan);
@@ -127,10 +148,13 @@ class KlaimController extends Controller
         ]);
     }
 
-    // Langkah 2 dikirim: simpan bukti, buat kode klaim, dan tandai barang sudah diklaim.
-    public function prosesKlaim(Request $request, $idKlaim)
+    /**
+     * CDR: proses_klaim(id_klaim: int, bukti: uploaded_file = null): view
+     * Langkah 2 dikirim: simpan bukti (FR-17), terbitkan kode klaim (FR-18), dan tandai barang sudah diklaim.
+     */
+    public function proses_klaim(Request $request, int $idKlaim): RedirectResponse
     {
-        $klaim = $this->klaimSaya($idKlaim);
+        $klaim = $this->klaim_saya($idKlaim);
 
         if ($klaim->status !== 'Menunggu Verifikasi' || $klaim->verifikasi?->hasil !== 'Berhasil') {
             return redirect()->route('ajukan-verifikasi-klaim', $klaim->id_laporan_temuan);
@@ -139,7 +163,7 @@ class KlaimController extends Controller
         $request->validate([
             'bukti' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
             'pernyataan' => 'accepted',
-        ], $this->pesanValidasi());
+        ], $this->pesan_validasi());
 
         $temuan = $klaim->laporanTemuan;
         if ($temuan->status_klaim === 'Sudah Diklaim') {
@@ -152,34 +176,51 @@ class KlaimController extends Controller
                 $klaim->verifikasi->update(['bukti_pendukung' => $request->file('bukti')->store('bukti-klaim', 'public')]);
             }
 
-            $klaim->update([
-                'status' => 'Berhasil',
-                'kode_klaim' => $this->buatKodeKlaim(),
-                'batas_pengambilan' => now()->addDays(2)->setTime(16, 0),
-            ]);
+            $kodeKlaim = $this->terbitkan_kode_klaim($klaim->id_klaim);
 
             $temuan->update(['status_klaim' => 'Sudah Diklaim']);
 
             $temuan->laporan->riwayat()->create([
                 'status' => 'Barang Diklaim',
                 'waktu' => now(),
-                'keterangan' => 'Menunggu diambil pemilik dengan kode ' . $klaim->kode_klaim,
+                'keterangan' => 'Menunggu diambil pemilik dengan kode '.$kodeKlaim,
             ]);
 
-            // Kabari pemilik barang dan penemu barang.
+            // Kabari pemilik barang dan penemu barang (FR-25).
             Notifikasi::kirim($klaim->id_pengguna, 'Klaim berhasil',
-                'Ambil "' . $temuan->laporan->nama_barang . '" di pos dengan kode ' . $klaim->kode_klaim . '.');
+                'Ambil "'.$temuan->laporan->nama_barang.'" di pos dengan kode '.$kodeKlaim.'.');
             Notifikasi::kirim($temuan->laporan->id_pengguna, 'Barang temuanmu sudah diklaim',
-                '"' . $temuan->laporan->nama_barang . '" sudah diverifikasi pemiliknya. Terima kasih!');
+                '"'.$temuan->laporan->nama_barang.'" sudah diverifikasi pemiliknya. Terima kasih!');
         });
 
         return redirect()->route('klaim-berhasil', $klaim->id_klaim);
     }
 
-    // Langkah 3: tampilkan kode klaim dan instruksi pengambilan.
-    public function berhasil($idKlaim)
+    /**
+     * CDR: terbitkan_kode_klaim(id_klaim: int): string
+     * Buat kode klaim unik 5 huruf/angka (contoh: C4F2A), lalu simpan bersama batas waktu pengambilan.
+     */
+    public function terbitkan_kode_klaim(int $idKlaim): string
     {
-        $klaim = $this->klaimSaya($idKlaim);
+        do {
+            $kode = strtoupper(Str::random(5));
+        } while (KlaimBarang::where('kode_klaim', $kode)->exists());
+
+        KlaimBarang::whereKey($idKlaim)->update([
+            'status' => 'Berhasil',
+            'kode_klaim' => $kode,
+            'batas_pengambilan' => now()->addDays(2)->setTime(16, 0),
+        ]);
+
+        return $kode;
+    }
+
+    /**
+     * Tambahan (di luar CDR): langkah 3, tampilkan kode klaim dan instruksi pengambilan.
+     */
+    public function berhasil(int $idKlaim): RedirectResponse|View
+    {
+        $klaim = $this->klaim_saya($idKlaim);
 
         if ($klaim->status !== 'Berhasil') {
             return redirect()->route('ajukan-verifikasi-klaim', $klaim->id_laporan_temuan);
@@ -188,29 +229,40 @@ class KlaimController extends Controller
         $pos = $klaim->laporanTemuan->lokasiPenyerahan;
 
         return view('klaim.klaim-berhasil', [
-            'kodeKlaim' => '#' . $klaim->kode_klaim,
+            'kodeKlaim' => '#'.$klaim->kode_klaim,
             'namaPos' => $pos?->nama_pos ?? 'pos drop-off',
             'batasWaktu' => $this->tanggal($klaim->batas_pengambilan, 'j M Y, H.i'),
             'petugas' => $pos?->kontak_petugas ?? '-',
         ]);
     }
 
-    // Klaim milik pengguna yang sedang login (pengguna lain tidak bisa membukanya).
-    private function klaimSaya($idKlaim): KlaimBarang
+    /**
+     * Klaim milik pengguna yang sedang login (pengguna lain tidak bisa membukanya).
+     */
+    private function klaim_saya(int $idKlaim): KlaimBarang
     {
         return KlaimBarang::with(['laporanTemuan.laporan', 'laporanTemuan.lokasiPenyerahan', 'verifikasi'])
-            ->where('id_pengguna', $this->idPengguna())
+            ->where('id_pengguna', $this->id_pengguna())
             ->findOrFail($idKlaim);
     }
 
-    // Pertanyaan verifikasi milik laporan temuan, selalu dengan urutan yang sama.
-    private function daftarPertanyaan($idLaporan)
+    /**
+     * Pertanyaan verifikasi milik laporan temuan, selalu dengan urutan yang sama.
+     *
+     * @return Collection<int, PertanyaanVerifikasi>
+     */
+    private function daftar_pertanyaan(int $idLaporan): Collection
     {
         return PertanyaanVerifikasi::where('id_laporan', $idLaporan)->orderBy('id_pertanyaan')->get();
     }
 
-    // Semua jawaban harus cocok (huruf besar/kecil dan spasi berlebih diabaikan).
-    private function cocokkanJawaban(array $jawaban, array $jawabanBenar): bool
+    /**
+     * Semua jawaban harus cocok (huruf besar/kecil dan spasi berlebih diabaikan).
+     *
+     * @param  array<int, string>  $jawaban
+     * @param  array<int, string>  $jawabanBenar
+     */
+    private function cocokkan_jawaban(array $jawaban, array $jawabanBenar): bool
     {
         foreach ($jawabanBenar as $i => $benar) {
             $benar = Str::of($benar)->lower()->squish()->value();
@@ -223,15 +275,5 @@ class KlaimController extends Controller
         }
 
         return true;
-    }
-
-    // Kode klaim 5 huruf/angka yang belum pernah dipakai, contoh: C4F2A
-    private function buatKodeKlaim(): string
-    {
-        do {
-            $kode = strtoupper(Str::random(5));
-        } while (KlaimBarang::where('kode_klaim', $kode)->exists());
-
-        return $kode;
     }
 }
