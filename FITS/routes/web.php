@@ -14,7 +14,7 @@ use App\Http\Middleware\PastikanLogin;
 use Illuminate\Support\Facades\Route;
 
 // === Login MyITS SSO (LoginController) — boleh dibuka tanpa login ===
-Route::redirect('/', '/beranda')->name('home');
+Route::view('/', 'halamanpembuka')->name('home'); // Halaman Pembuka: tombol "Masuk dengan MyITS" membuka /login
 Route::get('/login', [LoginController::class, 'mulai_login_sso'])->name('login');
 Route::post('/login', [LoginController::class, 'masuk_simulasi'])->name('login.simulasi');
 Route::get('/login/callback', [LoginController::class, 'proses_callback'])->name('login.callback');

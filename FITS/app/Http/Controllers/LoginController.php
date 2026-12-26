@@ -23,7 +23,13 @@ class LoginController extends Controller
 {
     /**
      * CDR: mulai_login_sso(): redirect_response
-     * GET /login: arahkan pengguna ke halaman masuk MyITS.
+     * Route: GET /login
+     *
+     * Fungsi: Memulai proses login. Jika pengguna sudah login, langsung diarahkan ke beranda. Jika
+     *         MyITS SSO belum diaktifkan, ditampilkan halaman login simulasi. Jika sudah aktif,
+     *         pengguna diarahkan ke halaman otorisasi MyITS dengan 'state' acak sebagai pengaman.
+     *
+     * Created by Miftahul 5026241162
      */
     public function mulai_login_sso(Request $request): RedirectResponse|View
     {
@@ -52,7 +58,14 @@ class LoginController extends Controller
 
     /**
      * Tambahan (di luar CDR): POST /login, hanya untuk mode simulasi.
-     * Periksa NRP/email lalu lanjut ke callback seperti SSO asli.
+     * Route: POST /login
+     *
+     * Fungsi: Memproses form login pada mode simulasi. Isian divalidasi, akun dicari di tabel
+     *         akun_pengguna berdasarkan NRP atau email, lalu pengguna diteruskan ke callback
+     *         dengan kode sementara seperti alur SSO asli. Method ini ditolak (404) bila SSO asli
+     *         sedang aktif.
+     *
+     * Created by Miftahul 5026241162
      */
     public function masuk_simulasi(Request $request): RedirectResponse
     {
@@ -79,7 +92,14 @@ class LoginController extends Controller
 
     /**
      * CDR: proses_callback(data_autentikasi: array): redirect_response
-     * GET /login/callback?code=...: MyITS mengirim kode otorisasi ke sini setelah login berhasil.
+     * Route: GET /login/callback
+     *
+     * Fungsi: Menyelesaikan login setelah MyITS (atau mode simulasi) mengirim kode otorisasi. Data
+     *         akun diambil dan disimpan, sesi login dibuat, lalu pengguna diarahkan ke halaman
+     *         yang tadi ingin dibuka atau ke beranda. Jika gagal, pengguna kembali ke halaman
+     *         login dengan pesan error.
+     *
+     * Created by Miftahul 5026241162
      */
     public function proses_callback(Request $request): RedirectResponse
     {
@@ -103,7 +123,11 @@ class LoginController extends Controller
 
     /**
      * CDR: simpan_data_pengguna(data_akun: array): akun_pengguna
-     * Simpan atau perbarui data akun dari MyITS ke tabel akun_pengguna.
+     *
+     * Fungsi: Menyimpan data akun dari MyITS ke tabel akun_pengguna. Jika NRP sudah terdaftar,
+     *         datanya diperbarui. Jika belum, dibuat akun baru.
+     *
+     * Created by Miftahul 5026241162
      *
      * @param  array{nrp: string, nama: string, email: string, departemen: ?string}  $dataAkun
      */
@@ -114,7 +138,11 @@ class LoginController extends Controller
 
     /**
      * CDR: buat_sesi_login(akun: akun_pengguna): void
-     * Simpan pengguna yang login ke session.
+     *
+     * Fungsi: Mencatat pengguna yang berhasil login ke session (id_pengguna). ID session
+     *         diperbarui lebih dulu untuk mencegah session fixation.
+     *
+     * Created by Miftahul 5026241162
      */
     public function buat_sesi_login(AkunPengguna $akun): void
     {
@@ -124,7 +152,12 @@ class LoginController extends Controller
 
     /**
      * CDR: keluar(): redirect_response
-     * POST /logout: tombol "Keluar" di dialog keluar akun.
+     * Route: POST /logout
+     *
+     * Fungsi: Mengeluarkan pengguna dari akun. Session dihapus, token CSRF dibuat ulang, lalu
+     *         pengguna diarahkan ke halaman login.
+     *
+     * Created by Miftahul 5026241162
      */
     public function keluar(Request $request): RedirectResponse
     {
@@ -134,13 +167,23 @@ class LoginController extends Controller
         return redirect()->route('login');
     }
 
+    /**
+     * Fungsi: Menentukan mode login yang dipakai. Bernilai true bila MYITS_CLIENT_ID di .env
+     *         terisi (SSO asli), false bila kosong (mode simulasi).
+     *
+     * Created by Miftahul 5026241162
+     */
     private function sso_aktif(): bool
     {
         return filled(config('services.myits.client_id'));
     }
 
     /**
-     * Mode SSO asli: tukar kode otorisasi dengan token, lalu ambil data pengguna.
+     * Fungsi: Mode SSO asli: memastikan 'state' cocok, menukar kode otorisasi dengan access token,
+     *         lalu mengambil data pengguna (NRP, nama, email, departemen) dari MyITS.
+     *         Mengembalikan null bila ada langkah yang gagal.
+     *
+     * Created by Miftahul 5026241162
      *
      * @return array{nrp: string, nama: string, email: string, departemen: ?string}|null
      */
@@ -181,7 +224,11 @@ class LoginController extends Controller
     }
 
     /**
-     * Mode simulasi: ambil akun yang disimpan oleh masuk_simulasi().
+     * Fungsi: Mode simulasi: mencocokkan kode di URL dengan kode yang disimpan oleh
+     *         masuk_simulasi(), lalu mengambil data akunnya dari database. Mengembalikan null bila
+     *         kode tidak cocok.
+     *
+     * Created by Miftahul 5026241162
      *
      * @return array{nrp: string, nama: string, email: string, departemen: ?string}|null
      */

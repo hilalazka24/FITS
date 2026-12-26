@@ -27,7 +27,13 @@ class LaporanController extends Controller
 
     /**
      * CDR: index(id_pengguna: int, status: string): view
-     * Daftar laporan milik pengguna. $status = 'semua' | 'aktif' | 'selesai' (dari routes/web.php).
+     * Route: GET /laporan, /laporan/aktif, /laporan/selesai
+     *
+     * Fungsi: Menampilkan daftar Laporan Saya milik pengguna yang sedang login, dari yang terbaru,
+     *         sesuai tab yang dipilih (semua, aktif, atau selesai). Tiap laporan ditampilkan
+     *         dengan nama barang, tanggal, lokasi, status, dan foto.
+     *
+     * Created by Miftahul 5026241162
      */
     public function index(string $status): View
     {
@@ -50,7 +56,11 @@ class LaporanController extends Controller
 
     /**
      * CDR: filter_status(daftar_laporan: array, status: string): array
-     * Saring daftar laporan sesuai tab yang dipilih.
+     *
+     * Fungsi: Menyaring daftar laporan menurut tab: 'aktif' hanya laporan berstatus Aktif,
+     *         'selesai' hanya yang Selesai, selain itu semua laporan ditampilkan.
+     *
+     * Created by Miftahul 5026241162
      *
      * @param  Collection<int, Laporan>  $daftarLaporan
      * @return Collection<int, Laporan>
@@ -66,7 +76,13 @@ class LaporanController extends Controller
 
     /**
      * CDR: show(id_laporan: int, id_pengguna: int): view
-     * Detail satu laporan beserta riwayat statusnya.
+     * Route: GET /laporan/detail/{idLaporan}
+     *
+     * Fungsi: Menampilkan detail satu laporan beserta riwayat statusnya. Hanya laporan milik
+     *         pengguna yang login yang bisa dibuka. Untuk laporan aktif, ditambahkan langkah
+     *         berikutnya yang sedang ditunggu.
+     *
+     * Created by Miftahul 5026241162
      */
     public function show(int $idLaporan): View
     {
@@ -102,7 +118,11 @@ class LaporanController extends Controller
 
     /**
      * CDR: ambil_riwayat_status(id_laporan: int): array
-     * Riwayat status kronologis dari tabel riwayat_laporan (FR-21).
+     *
+     * Fungsi: Mengambil riwayat status laporan secara kronologis dari tabel riwayat_laporan, lalu
+     *         mengubahnya ke format yang dipakai halaman detail (FR-21).
+     *
+     * Created by Miftahul 5026241162
      *
      * @return list<array{judul: string, waktu: string, ket: ?string, status: string, ikon: string}>
      */
@@ -119,13 +139,25 @@ class LaporanController extends Controller
 
     /**
      * CDR: buka_form_lapor_kehilangan(): view
-     * Tombol "+" di halaman Daftar Laporan membuka Halaman Lapor Kehilangan.
+     * Route: GET /laporan/buat
+     *
+     * Fungsi: Tombol "+" di halaman Daftar Laporan: mengarahkan pengguna ke halaman Lapor
+     *         Kehilangan.
+     *
+     * Created by Miftahul 5026241162
      */
     public function buka_form_lapor_kehilangan(): RedirectResponse
     {
         return redirect()->route('lapor-kehilangan');
     }
 
+    /**
+     * Fungsi: Menentukan teks langkah berikutnya pada riwayat laporan aktif. Laporan kehilangan
+     *         menunggu barang temuan yang cocok. Laporan temuan menunggu pemilik mengklaim, atau
+     *         menunggu diambil di pos bila sudah diklaim.
+     *
+     * Created by Miftahul 5026241162
+     */
     private function langkah_berikutnya(Laporan $laporan): string
     {
         if ($laporan->jenis === 'kehilangan') {
