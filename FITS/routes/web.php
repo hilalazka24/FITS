@@ -15,13 +15,13 @@ use Illuminate\Support\Facades\Route;
 
 // === Login MyITS SSO (LoginController) — boleh dibuka tanpa login ===
 Route::redirect('/', '/beranda')->name('home');
-Route::get('/login', [LoginController::class, 'redirectSSO'])->name('login');
-Route::post('/login', [LoginController::class, 'masukSimulasi'])->name('login.simulasi');
-Route::get('/login/callback', [LoginController::class, 'callbackSSO'])->name('login.callback');
+Route::get('/login', [LoginController::class, 'mulai_login_sso'])->name('login');
+Route::post('/login', [LoginController::class, 'masuk_simulasi'])->name('login.simulasi');
+Route::get('/login/callback', [LoginController::class, 'proses_callback'])->name('login.callback');
 
 // Semua halaman di bawah ini wajib login.
 Route::middleware(PastikanLogin::class)->group(function () {
-    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+    Route::post('/logout', [LoginController::class, 'keluar'])->name('logout');
 
     // === Beranda (BerandaController) ===
     Route::get('/beranda', [BerandaController::class, 'index'])->name('beranda');
@@ -67,10 +67,8 @@ Route::middleware(PastikanLogin::class)->group(function () {
     Route::get('/laporan', [LaporanController::class, 'index'])->defaults('status', 'semua')->name('daftar-laporan');
     Route::get('/laporan/aktif', [LaporanController::class, 'index'])->defaults('status', 'aktif')->name('daftar-laporan-aktif');
     Route::get('/laporan/selesai', [LaporanController::class, 'index'])->defaults('status', 'selesai')->name('daftar-laporan-selesai');
-    Route::get('/laporan/detail/{idLaporan?}', [LaporanController::class, 'show'])->name('detail-laporan');
-    Route::get('/laporan/perpanjang/{idLaporan}', [LaporanController::class, 'formPerpanjang'])->name('perpanjang-laporan');
-    Route::post('/laporan/perpanjang/{idLaporan}', [LaporanController::class, 'perpanjang'])->name('laporan.perpanjang');
-    Route::get('/laporan/perpanjang/{idLaporan}/berhasil', [LaporanController::class, 'perpanjangBerhasil'])->name('perpanjang-laporan-berhasil');
+    Route::get('/laporan/detail/{idLaporan}', [LaporanController::class, 'show'])->name('detail-laporan');
+    Route::get('/laporan/buat', [LaporanController::class, 'buka_form_lapor_kehilangan'])->name('buka-form-lapor-kehilangan');
 
     // === Notifikasi (NotifikasiController) ===
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi');

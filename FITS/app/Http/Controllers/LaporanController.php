@@ -3,31 +3,40 @@
 namespace App\Http\Controllers;
 
 use App\Models\Laporan;
-use App\Models\Notifikasi;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
+use Illuminate\View\View;
 
-// Use case: Melihat Laporan Barang-barang (Laporan Saya) + memperpanjang laporan
+/**
+ * laporan_controller (CDR Gambar 2.2)
+ * Use case: Melihat Laporan Barang-barang Kehilangan / status laporan (FR-20, FR-21)
+ * PIC: Miftahul Arifin Sofyan
+ *
+ * Sesuai CDR, fitur perpanjangan laporan dihapus: laporan tetap aktif sampai barangnya ditemukan.
+ */
 class LaporanController extends Controller
 {
-    // Pilihan lama perpanjangan (hari).
-    private const DURASI = [7, 14, 30];
+    /**
+     * Halaman untuk setiap tab status.
+     */
+    private const HALAMAN = [
+        'semua' => 'laporan.daftar-laporan',
+        'aktif' => 'laporan.daftar-laporan-aktif',
+        'selesai' => 'laporan.daftar-laporan-selesai',
+    ];
 
-    // Daftar laporan milik pengguna. $status = 'semua' | 'aktif' | 'selesai' (dari routes/web.php).
-    public function index($status)
+    /**
+     * CDR: index(id_pengguna: int, status: string): view
+     * Daftar laporan milik pengguna. $status = 'semua' | 'aktif' | 'selesai' (dari routes/web.php).
+     */
+    public function index(string $status): View
     {
-        $this->tutupLaporanKedaluwarsa();
-
-        $query = Laporan::with(['temuan', 'kehilangan', 'foto'])
+        $daftarLaporan = Laporan::with(['temuan', 'kehilangan', 'foto'])
             ->where('id_pengguna', $this->idPengguna())
-            ->orderByDesc('tanggal_dibuat');
+            ->orderByDesc('tanggal_dibuat')
+            ->get();
 
-        if ($status === 'aktif') {
-            $query->where('status', 'Aktif');
-        } elseif ($status === 'selesai') {
-            $query->where('status', 'Selesai');
-        }
-
-        $laporan = $query->get()->map(fn ($item) => [
+        $laporan = $this->filter_status($daftarLaporan, $status)->map(fn (Laporan $item) => [
             'id' => $item->id_laporan,
             'nama' => $item->nama_barang,
             'tanggal' => $this->tanggal($item->tanggal_dibuat, 'j M'),
@@ -36,37 +45,41 @@ class LaporanController extends Controller
             'foto' => $item->urlFoto(),
         ]);
 
-        $halaman = [
-            'semua' => 'laporan.daftar-laporan',
-            'aktif' => 'laporan.daftar-laporan-aktif',
-            'selesai' => 'laporan.daftar-laporan-selesai',
-        ];
-
-        return view($halaman[$status], ['laporan' => $laporan]);
+        return view(self::HALAMAN[$status] ?? self::HALAMAN['semua'], ['laporan' => $laporan]);
     }
 
-    // Detail satu laporan beserta riwayat statusnya.
-    public function show($idLaporan = null)
+    /**
+     * CDR: filter_status(daftar_laporan: array, status: string): array
+     * Saring daftar laporan sesuai tab yang dipilih.
+     *
+     * @param  Collection<int, Laporan>  $daftarLaporan
+     * @return Collection<int, Laporan>
+     */
+    public function filter_status(Collection $daftarLaporan, string $status): Collection
     {
-        if (! $idLaporan) {
-            return redirect()->route('daftar-laporan');
-        }
+        return match ($status) {
+            'aktif' => $daftarLaporan->where('status', 'Aktif')->values(),
+            'selesai' => $daftarLaporan->where('status', 'Selesai')->values(),
+            default => $daftarLaporan,
+        };
+    }
 
-        $laporan = $this->laporanSaya($idLaporan);
+    /**
+     * CDR: show(id_laporan: int, id_pengguna: int): view
+     * Detail satu laporan beserta riwayat statusnya.
+     */
+    public function show(int $idLaporan): View
+    {
+        $laporan = Laporan::with(['temuan', 'kehilangan', 'foto'])
+            ->where('id_pengguna', $this->idPengguna())
+            ->findOrFail($idLaporan);
 
-        // Riwayat yang sudah terjadi (tabel riwayat_laporan).
-        $riwayat = $laporan->riwayat->map(fn ($r) => [
-            'judul' => $r->status,
-            'waktu' => $this->tanggal($r->waktu, 'j M • H.i'),
-            'ket' => $r->keterangan,
-            'status' => 'done',
-            'ikon' => 'check',
-        ])->all();
+        $riwayat = $this->ambil_riwayat_status($laporan->id_laporan);
 
         // Langkah berikutnya yang sedang ditunggu.
         if ($laporan->status === 'Aktif') {
             $riwayat[] = [
-                'judul' => $this->langkahBerikutnya($laporan),
+                'judul' => $this->langkah_berikutnya($laporan),
                 'waktu' => 'Menunggu...',
                 'ket' => null,
                 'status' => 'current',
@@ -84,120 +97,36 @@ class LaporanController extends Controller
                 'lokasi' => $laporan->lokasiBarang(),
             ],
             'riwayat' => $riwayat,
-            'sisaHari' => $laporan->status === 'Aktif' ? $this->sisaHari($laporan) : null,
         ]);
     }
 
-    // Halaman pilih durasi perpanjangan.
-    public function formPerpanjang($idLaporan)
+    /**
+     * CDR: ambil_riwayat_status(id_laporan: int): array
+     * Riwayat status kronologis dari tabel riwayat_laporan (FR-21).
+     *
+     * @return list<array{judul: string, waktu: string, ket: ?string, status: string, ikon: string}>
+     */
+    public function ambil_riwayat_status(int $idLaporan): array
     {
-        $laporan = $this->laporanSaya($idLaporan);
-
-        if ($laporan->status !== 'Aktif') {
-            return redirect()->route('detail-laporan', $laporan->id_laporan);
-        }
-
-        $batas = $laporan->batasAktif();
-
-        $durasi = array_map(fn ($hari) => [
-            'hari' => $hari,
-            'sampai' => $this->tanggal($batas->copy()->addDays($hari)),
-            'ikon' => ['7' => 'clock', '14' => 'badge-check', '30' => 'calendar-repeat'][$hari],
-            'saran' => $hari === 14,
-        ], self::DURASI);
-
-        return view('laporan.perpanjang-laporan', [
-            'item' => [
-                'id' => $laporan->id_laporan,
-                'nama' => $laporan->nama_barang,
-                'nomor' => $laporan->nomor_laporan,
-                'foto' => $laporan->urlFoto(),
-                'berakhir' => $this->tanggal($batas),
-            ],
-            'durasi' => $durasi,
-        ]);
+        return Laporan::findOrFail($idLaporan)->riwayat->map(fn ($riwayat) => [
+            'judul' => $riwayat->status,
+            'waktu' => $this->tanggal($riwayat->waktu, 'j M • H.i'),
+            'ket' => $riwayat->keterangan,
+            'status' => 'done',
+            'ikon' => 'check',
+        ])->values()->all();
     }
 
-    // Simpan perpanjangan sebagai riwayat laporan.
-    public function perpanjang(Request $request, $idLaporan)
+    /**
+     * CDR: buka_form_lapor_kehilangan(): view
+     * Tombol "+" di halaman Daftar Laporan membuka Halaman Lapor Kehilangan.
+     */
+    public function buka_form_lapor_kehilangan(): RedirectResponse
     {
-        $laporan = $this->laporanSaya($idLaporan);
-
-        if ($laporan->status !== 'Aktif') {
-            return redirect()->route('detail-laporan', $laporan->id_laporan);
-        }
-
-        $request->validate([
-            'durasi' => 'required|in:'.implode(',', self::DURASI),
-            'keterangan' => 'nullable|max:200',
-        ], $this->pesanValidasi());
-
-        $laporan->riwayat()->create([
-            'status' => 'Diperpanjang',
-            'waktu' => now(),
-            // Angka di depan dibaca oleh Laporan::batasAktif()
-            'keterangan' => $request->durasi.' hari'.($request->keterangan ? ' - '.$request->keterangan : ''),
-        ]);
-
-        Notifikasi::kirim(
-            $this->idPengguna(),
-            'Laporan diperpanjang',
-            'Laporan "'.$laporan->nama_barang.'" diperpanjang '.$request->durasi.' hari.'
-        );
-
-        return redirect()->route('perpanjang-laporan-berhasil', $laporan->id_laporan);
+        return redirect()->route('lapor-kehilangan');
     }
 
-    // Halaman perpanjangan berhasil.
-    public function perpanjangBerhasil($idLaporan)
-    {
-        $laporan = $this->laporanSaya($idLaporan);
-
-        return view('laporan.perpanjang-laporan-berhasil', [
-            'item' => [
-                'id' => $laporan->id_laporan,
-                'nomor' => $laporan->nomor_laporan,
-                'aktifSampai' => $this->tanggal($laporan->batasAktif()),
-                'sisaHari' => $this->sisaHari($laporan),
-            ],
-        ]);
-    }
-
-    // Laporan milik pengguna yang sedang login (pengguna lain tidak bisa membukanya).
-    private function laporanSaya($idLaporan): Laporan
-    {
-        return Laporan::with(['temuan', 'kehilangan', 'foto', 'riwayat'])
-            ->where('id_pengguna', $this->idPengguna())
-            ->findOrFail($idLaporan);
-    }
-
-    // Laporan aktif yang sudah melewati batas waktunya ditutup otomatis.
-    private function tutupLaporanKedaluwarsa(): void
-    {
-        $laporanAktif = Laporan::with('riwayat')
-            ->where('id_pengguna', $this->idPengguna())
-            ->where('status', 'Aktif')
-            ->get();
-
-        foreach ($laporanAktif as $laporan) {
-            if ($laporan->batasAktif()->isPast()) {
-                $laporan->update(['status' => 'Selesai']);
-                $laporan->riwayat()->create([
-                    'status' => 'Ditutup Otomatis',
-                    'waktu' => now(),
-                    'keterangan' => 'Masa aktif laporan sudah habis',
-                ]);
-                Notifikasi::kirim($this->idPengguna(), 'Laporan ditutup', 'Laporan "'.$laporan->nama_barang.'" ditutup karena masa aktifnya habis.');
-            }
-        }
-    }
-
-    private function sisaHari(Laporan $laporan): int
-    {
-        return (int) max(0, now()->startOfDay()->diffInDays($laporan->batasAktif()->startOfDay(), false));
-    }
-
-    private function langkahBerikutnya(Laporan $laporan): string
+    private function langkah_berikutnya(Laporan $laporan): string
     {
         if ($laporan->jenis === 'kehilangan') {
             return 'Mencari barang temuan yang cocok';

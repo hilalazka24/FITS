@@ -28,7 +28,7 @@
         </section>
 
         <section class="login-card" aria-label="Form login MyITS">
-            {{-- Diproses oleh LoginController@masukSimulasi (mode simulasi MyITS SSO) --}}
+            {{-- Diproses oleh LoginController::masuk_simulasi() (mode simulasi MyITS SSO) --}}
             <form id="login-form" method="post" action="{{ route('login.simulasi') }}">
                 @csrf
                 <div class="form-field">

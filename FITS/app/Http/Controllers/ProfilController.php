@@ -26,7 +26,7 @@ class ProfilController extends Controller
         ]);
     }
 
-    // Dialog "Keluar dari Akun?" (tombol Keluar diproses oleh LoginController@logout).
+    // Dialog "Keluar dari Akun?" (tombol Keluar diproses oleh LoginController::keluar()).
     public function keluar()
     {
         return view('profil.keluar-akun', $this->dataProfil());

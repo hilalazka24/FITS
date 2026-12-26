@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/laporan.css') }}">
 @endpush
 
-{{-- Data dari LaporanController@show: $item, $riwayat, $sisaHari --}}
+{{-- Data dari LaporanController@show: $item, $riwayat --}}
 @php
     $badge = ['Diverifikasi' => 'badge-yellow', 'Ditemukan' => 'badge-green', 'Selesai' => 'badge-gray'][$item['status']];
 @endphp
@@ -46,17 +46,6 @@
                 @endforeach
             </ol>
         </section>
-
-        @if ($sisaHari !== null && $sisaHari <= 3)
-        <div class="alert alert-danger laporan-warning">
-            @include('partials.icon', ['name' => 'alert'])
-            <div>
-                <h2>Peringatan: Laporan akan ditutup</h2>
-                <p>Laporan akan ditutup dalam {{ $sisaHari }} hari. Perbarui jika belum ditemukan untuk memperpanjang masa aktif.</p>
-                <a href="{{ route('perpanjang-laporan', $item['id']) }}">Perpanjang Laporan @include('partials.icon', ['name' => 'chevron-right'])</a>
-            </div>
-        </div>
-        @endif
     </main>
 
     @include('partials.bottom-nav', ['active' => 'laporan'])
