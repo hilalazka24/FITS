@@ -7,9 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/kehilangan.css') }}">
 @endpush
 
-@php
-    $kategori = ['Elektronik', 'Dompet/KTP', 'Kunci', 'Lainnya'];
-@endphp
+{{-- Data dari LaporanKehilanganController::create(): $kategori (tabel kategori_barang) --}}
 
 @section('page')
     @include('partials.app-bar', ['title' => 'FITS', 'back' => route('beranda')])
@@ -42,8 +40,8 @@
                 <div class="chip-group">
                     @foreach ($kategori as $item)
                         <label class="chip chip--box">
-                            <input type="radio" name="kategori" value="{{ $item }}" @checked(old('kategori') === $item) required>
-                            <span>{{ $item }}</span>
+                            <input type="radio" name="id_kategori" value="{{ $item->id_kategori }}" @checked((int) old('id_kategori') === $item->id_kategori) required>
+                            <span>{{ $item->nama_kategori }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -52,15 +50,16 @@
             <div class="field">
                 <label class="field-label" for="lokasi">Lokasi Terakhir Terlihat <span class="required">*</span></label>
                 <div class="input-icon">
-                    <input class="input" id="lokasi" name="lokasi" type="text" placeholder="DSI Lantai 2" value="{{ old('lokasi') }}" required>
+                    <input class="input" id="lokasi" name="lokasi" type="text" maxlength="150" placeholder="DSI Lantai 2" value="{{ old('lokasi') }}" required>
                     @include('partials.icon', ['name' => 'pin'])
                 </div>
+                @include('partials.peta-lokasi', ['target' => 'lokasi'])
             </div>
 
             <div class="field">
                 <label class="field-label" for="tanggal_hilang">Tanggal Hilang</label>
                 <div class="input-icon">
-                    <input class="input" id="tanggal_hilang" name="tanggal_hilang" type="text" placeholder="2 Apr 2025" value="{{ old('tanggal_hilang') }}" data-date-input>
+                    <input class="input" id="tanggal_hilang" name="tanggal_hilang" type="date" max="{{ now()->toDateString() }}" value="{{ old('tanggal_hilang') }}" data-date-input>
                     @include('partials.icon', ['name' => 'calendar'])
                 </div>
             </div>
