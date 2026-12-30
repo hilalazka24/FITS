@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/kehilangan.css') }}">
 @endpush
 
-{{-- Data dari LaporanKehilanganController@berhasil: $nomorLaporan, $aktifSampai --}}
+{{-- Data dari LaporanKehilanganController::berhasil(): $nomorLaporan, $dibuat --}}
 
 @section('page')
     @include('partials.app-bar', ['title' => 'Laporan Kehilangan', 'variant' => 'center'])
@@ -20,8 +20,10 @@
         <section class="card card-pad success-card">
             <p class="eyebrow">No. Laporan</p>
             <p class="success-card__number">{{ $nomorLaporan }}</p>
-            <p class="eyebrow">Aktif Sampai</p>
-            <p class="success-card__value">{{ $aktifSampai }}</p>
+            <p class="eyebrow">Status</p>
+            <p class="success-card__value">Aktif sampai barang ditemukan</p>
+            <p class="eyebrow">Dikirim</p>
+            <p class="success-card__value">{{ $dibuat }}</p>
         </section>
 
         <div class="success-actions">
