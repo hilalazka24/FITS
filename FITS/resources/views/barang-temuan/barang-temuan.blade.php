@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/barang-temuan.css') }}">
 @endpush
 
-{{-- Data dari TemuanController@index: $aktif dan $barang --}}
+{{-- Data dari TemuanController::index(): $kategori, $aktif, $kataKunci, $barang --}}
 
 @section('page')
     @include('barang-temuan.partials.daftar')

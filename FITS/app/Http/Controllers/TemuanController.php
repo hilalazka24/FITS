@@ -6,40 +6,50 @@ use App\Models\HasilKecocokan;
 use App\Models\KategoriBarang;
 use App\Models\Laporan;
 use App\Models\LaporanTemuan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
-// Use case: Menelusuri dan Mencari Barang Temuan berdasarkan Kategori + Melihat Detail Barang Temuan
+/**
+ * temuan_controller (CDR Gambar 2.2)
+ * Use case: Menelusuri dan Mencari Barang Temuan berdasarkan Kategori (FR-10, FR-11)
+ *           dan Melihat Detail Barang Temuan (FR-14)
+ * PIC: Athallah Hilman Hilalazka
+ *
+ * Semua pilihan kategori dan lokasi diambil dari database (kategori_barang dan laporan_temuan).
+ */
 class TemuanController extends Controller
 {
-    // Tombol kategori di halaman => nama kategori di tabel kategori_barang.
-    private const KATEGORI = [
-        'elektronik' => 'Elektronik',
-        'dompet-ktp' => 'Dompet/KTP',
-        'kunci' => 'Kunci',
-    ];
+    /**
+     * Jumlah pilihan lokasi yang ditampilkan di halaman filter.
+     */
+    private const JUMLAH_PILIHAN_LOKASI = 8;
 
-    // Pilihan lokasi di halaman filter (dicari di teks lokasi temuan).
-    private const LOKASI = ['DSI', 'Tower 1', 'SCC', 'Masjid Manarul', 'Perpustakaan'];
-
-    // Daftar barang temuan. Contoh alamat: /barang-temuan?kategori=kunci
-    public function index(Request $request)
+    /**
+     * CDR: index(kata_kunci: string): view
+     * Daftar barang temuan. Contoh alamat: /barang-temuan?q=charger&kategori=3
+     */
+    public function index(Request $request): View
     {
-        $aktif = $request->query('kategori', 'semua');
+        $kataKunci = trim((string) $request->query('q', ''));
+        $semuaKategori = KategoriBarang::orderBy('id_kategori')->get();
+        $kategoriAktif = $semuaKategori->firstWhere('id_kategori', (int) $request->query('kategori'));
 
         $query = Laporan::with(['temuan', 'foto'])
             ->where('jenis', 'temuan')
             ->orderByDesc('tanggal_dibuat');
 
-        if (isset(self::KATEGORI[$aktif])) {
-            $query->whereHas('kategori', fn ($q) => $q->where('nama_kategori', self::KATEGORI[$aktif]));
-        } elseif ($aktif === 'lainnya') {
-            // "Lainnya" = semua kategori selain Elektronik, Dompet/KTP, dan Kunci
-            $query->whereHas('kategori', fn ($q) => $q->whereNotIn('nama_kategori', self::KATEGORI));
-        } else {
-            $aktif = 'semua';
+        if ($kataKunci !== '') {
+            $this->cari_teks($query, 'nama_barang', $kataKunci);
         }
 
-        $barang = $query->get()->map(fn ($laporan) => [
+        if ($kategoriAktif) {
+            $query->where('id_kategori', $kategoriAktif->id_kategori);
+        }
+
+        $barang = $query->get()->map(fn (Laporan $laporan) => [
             'id' => $laporan->id_laporan,
             'nama' => $laporan->nama_barang,
             'lokasi' => $laporan->temuan?->lokasi_temuan ?? '-',
@@ -49,16 +59,24 @@ class TemuanController extends Controller
             'foto' => $laporan->urlFoto(),
         ]);
 
-        return view('barang-temuan.barang-temuan', ['aktif' => $aktif, 'barang' => $barang]);
+        return view('barang-temuan.barang-temuan', [
+            'kategori' => $semuaKategori,
+            'aktif' => $kategoriAktif?->id_kategori,
+            'kataKunci' => $kataKunci,
+            'barang' => $barang,
+        ]);
     }
 
-    // Halaman filter. Pilihan yang sudah dipilih sebelumnya tetap tercentang.
-    public function formFilter(Request $request)
+    /**
+     * CDR: form_filter(): view
+     * Halaman filter. Pilihan yang sudah dipilih sebelumnya tetap tercentang.
+     */
+    public function form_filter(Request $request): View
     {
         return view('barang-temuan.filter-barang-temuan', [
-            'kategori' => KategoriBarang::orderBy('id_kategori')->pluck('nama_kategori')->prepend('Semua'),
-            'lokasi' => self::LOKASI,
-            'terpilihKategori' => $request->query('kategori', 'Semua'),
+            'kategori' => KategoriBarang::orderBy('id_kategori')->get(),
+            'lokasi' => $this->pilihan_lokasi(),
+            'terpilihKategori' => (int) $request->query('kategori'),
             'terpilihLokasi' => (array) $request->query('lokasi', []),
             'terpilihStatus' => $request->query('status', 'belum'),
             'dari' => $request->query('dari'),
@@ -66,34 +84,37 @@ class TemuanController extends Controller
         ]);
     }
 
-    // Hasil filter / pencarian. Kriteria dari alamat: ?q=&kategori=&lokasi[]=&dari=&sampai=&status=
-    public function filter(Request $request)
+    /**
+     * CDR: filter(kriteria: array): view
+     * Hasil filter / pencarian. Kriteria dari alamat: ?q=&kategori=&lokasi[]=&dari=&sampai=&status=
+     */
+    public function filter(Request $request): View
     {
         $kriteria = $request->validate([
             'q' => 'nullable|max:100',
-            'kategori' => 'nullable|max:50',
+            'kategori' => 'nullable|integer',
             'lokasi' => 'nullable|array',
-            'lokasi.*' => 'max:50',
+            'lokasi.*' => 'max:150',
             'dari' => 'nullable|date',
             'sampai' => 'nullable|date',
             'status' => 'nullable|in:belum,sudah',
-        ], $this->pesanValidasi());
+        ], $this->pesan_validasi());
 
         $query = LaporanTemuan::with(['laporan.foto'])->orderByDesc('tanggal_temu');
 
         if (! empty($kriteria['q'])) {
-            $query->whereHas('laporan', fn ($q) => $q->where('nama_barang', 'ilike', '%' . $kriteria['q'] . '%'));
+            $query->whereHas('laporan', fn (Builder $q) => $this->cari_teks($q, 'nama_barang', $kriteria['q']));
         }
 
-        if (! empty($kriteria['kategori']) && $kriteria['kategori'] !== 'Semua') {
-            $query->whereHas('laporan.kategori', fn ($q) => $q->where('nama_kategori', $kriteria['kategori']));
+        if (! empty($kriteria['kategori'])) {
+            $query->whereHas('laporan', fn (Builder $q) => $q->where('id_kategori', $kriteria['kategori']));
         }
 
         if (! empty($kriteria['lokasi'])) {
             // Cocok jika lokasi temuan memuat salah satu lokasi yang dipilih.
-            $query->where(function ($q) use ($kriteria) {
+            $query->where(function (Builder $q) use ($kriteria) {
                 foreach ($kriteria['lokasi'] as $lokasi) {
-                    $q->orWhere('lokasi_temuan', 'ilike', '%' . $lokasi . '%');
+                    $q->orWhere(fn (Builder $atau) => $this->cari_teks($atau, 'lokasi_temuan', $lokasi));
                 }
             });
         }
@@ -111,9 +132,9 @@ class TemuanController extends Controller
         }
 
         // Barang yang pernah dinilai cocok oleh AI Assist untuk pengguna ini.
-        $idCocok = HasilKecocokan::where('id_pengguna', $this->idPengguna())->pluck('id_laporan_temuan')->all();
+        $idCocok = HasilKecocokan::where('id_pengguna', $this->id_pengguna())->pluck('id_laporan_temuan')->all();
 
-        $hasil = $query->get()->map(fn ($temuan) => [
+        $hasil = $query->get()->map(fn (LaporanTemuan $temuan) => [
             'id' => $temuan->id_laporan,
             'nama' => $temuan->laporan->nama_barang,
             'lokasi' => $temuan->lokasi_temuan,
@@ -125,34 +146,37 @@ class TemuanController extends Controller
 
         return view('barang-temuan.hasil-filter-barang-temuan', [
             'hasil' => $hasil,
-            'filterAktif' => $this->daftarFilterAktif($request),
+            'filterAktif' => $this->daftar_filter_aktif($request),
         ]);
     }
 
-    // Detail satu barang temuan (sebelum mengajukan klaim).
-    public function show($idLaporan = null)
+    /**
+     * CDR: show(id_laporan: int): view
+     * Detail satu barang temuan (sebelum mengajukan klaim).
+     */
+    public function show(int $idLaporan): View
     {
-        if (! $idLaporan) {
-            return redirect()->route('barang-temuan');
-        }
-
         $laporan = Laporan::with(['temuan.lokasiPenyerahan', 'kategori', 'foto'])
             ->where('jenis', 'temuan')
             ->findOrFail($idLaporan);
 
-        return view('klaim.ajukan-verifikasi-klaim', ['barang' => $this->sembunyikanInfoLengkap($laporan)]);
+        return view('klaim.ajukan-verifikasi-klaim', ['barang' => $this->sembunyikan_info_lengkap($laporan)]);
     }
 
-    // Hanya info umum yang ditampilkan. Deskripsi dan ciri khusus disembunyikan
-    // supaya tidak bisa dipakai orang lain untuk menjawab pertanyaan verifikasi.
-    private function sembunyikanInfoLengkap(Laporan $laporan): array
+    /**
+     * Hanya info umum yang ditampilkan (FR-14). Deskripsi dan ciri khusus disembunyikan
+     * supaya tidak bisa dipakai orang lain untuk menjawab pertanyaan verifikasi.
+     *
+     * @return array<string, mixed>
+     */
+    private function sembunyikan_info_lengkap(Laporan $laporan): array
     {
         $temuan = $laporan->temuan;
 
         return [
             'id' => $laporan->id_laporan,
             'nama' => $laporan->nama_barang,
-            'ditemukan' => $temuan->lokasi_temuan . ' · ' . $this->tanggal($temuan->tanggal_temu),
+            'ditemukan' => $temuan->lokasi_temuan.' · '.$this->tanggal($temuan->tanggal_temu),
             'foto' => $laporan->urlFoto(),
             'diklaim' => $temuan->status_klaim === 'Sudah Diklaim',
             'detail' => [
@@ -163,24 +187,53 @@ class TemuanController extends Controller
         ];
     }
 
-    // Chip filter yang sedang dipakai. Klik chip = hapus filter itu.
-    private function daftarFilterAktif(Request $request): array
+    /**
+     * Pilihan lokasi di halaman filter: lokasi temuan yang paling sering muncul di database.
+     *
+     * @return list<string>
+     */
+    private function pilihan_lokasi(): array
+    {
+        return LaporanTemuan::query()
+            ->select('lokasi_temuan', DB::raw('COUNT(*) as jumlah'))
+            ->groupBy('lokasi_temuan')
+            ->orderByDesc('jumlah')
+            ->orderBy('lokasi_temuan')
+            ->limit(self::JUMLAH_PILIHAN_LOKASI)
+            ->pluck('lokasi_temuan')
+            ->all();
+    }
+
+    /**
+     * Pencarian teks tanpa membedakan huruf besar/kecil (berjalan di PostgreSQL maupun SQLite).
+     */
+    private function cari_teks(Builder $query, string $kolom, string $teks): Builder
+    {
+        return $query->whereRaw('LOWER('.$kolom.') LIKE ?', ['%'.Str::lower($teks).'%']);
+    }
+
+    /**
+     * Chip filter yang sedang dipakai. Klik chip = hapus filter itu.
+     *
+     * @return list<array{label: string, gelap: bool, hapus: string}>
+     */
+    private function daftar_filter_aktif(Request $request): array
     {
         $semua = $request->query();
         $chip = [];
 
         foreach (['q', 'kategori', 'dari', 'sampai', 'status'] as $kunci) {
             $nilai = $semua[$kunci] ?? null;
-            if (! $nilai || $nilai === 'Semua') {
+            if (! $nilai) {
                 continue;
             }
 
             $label = match ($kunci) {
-                'q' => '"' . $nilai . '"',
-                'dari' => 'Dari ' . $nilai,
-                'sampai' => 'Sampai ' . $nilai,
+                'q' => '"'.$nilai.'"',
+                'kategori' => KategoriBarang::find($nilai)?->nama_kategori ?? 'Kategori',
+                'dari' => 'Dari '.$this->tanggal(now()->parse($nilai)),
+                'sampai' => 'Sampai '.$this->tanggal(now()->parse($nilai)),
                 'status' => $nilai === 'sudah' ? 'Sudah diklaim' : 'Belum diklaim',
-                default => $nilai,
             };
 
             $chip[] = [
