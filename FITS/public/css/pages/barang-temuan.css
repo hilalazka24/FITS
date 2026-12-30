@@ -465,14 +465,87 @@
     padding-top: 12px;
 }
 
-.ai-filter .input {
-    border-radius: 4px;
+/* Cari dengan foto (computer vision) */
+
+.ai-foto__judul {
+    margin: 0;
+    color: var(--color-title);
+    font-size: 16px;
+    font-weight: 700;
 }
 
-.ai-filter__submit {
-    margin-top: 40px;
-    border-radius: 10px;
+.ai-foto .temuan-camera {
+    min-height: 220px;
+    margin-top: 12px;
+}
+
+.ai-foto .temuan-camera__preview,
+.ai-foto .temuan-camera__video {
+    height: 280px;
+}
+
+.ai-foto .temuan-camera__empty p {
+    margin-top: 16px;
+}
+
+.ai-foto .temuan-camera-actions {
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.ai-foto .temuan-camera-actions .button {
+    min-height: 48px;
     font-size: 14px;
+}
+
+.ai-foto__status {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    color: #1e3a8a;
+    background: #eef3fb;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.ai-foto__hasil {
+    margin-top: 18px;
+}
+
+.ai-foto__hasil .field-label {
+    margin: 0 0 8px;
+}
+
+.ai-foto__daftar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.ai-foto__pilihan {
+    min-height: 40px;
+    padding: 6px 18px;
+    color: #374151;
+    background: var(--color-white);
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 14px;
+    text-transform: capitalize;
+    cursor: pointer;
+}
+
+.ai-foto__pilihan[aria-pressed="true"] {
+    color: var(--color-white);
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+}
+
+.ai-foto__catatan {
+    margin: 10px 0 0;
+    color: #6b7280;
+    font-size: 12px;
+    text-align: center;
 }
 
 /* Hasil kecocokan */

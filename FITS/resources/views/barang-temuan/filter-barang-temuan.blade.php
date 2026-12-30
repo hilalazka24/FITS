@@ -11,7 +11,7 @@
     <script src="{{ asset('js/pages/filter.js') }}" defer></script>
 @endpush
 
-{{-- Data dari TemuanController@formFilter: $kategori (tabel kategori_barang), $lokasi, dan pilihan terpilih --}}
+{{-- Data dari TemuanController::form_filter(): $kategori (tabel kategori_barang), $lokasi (lokasi temuan terbanyak di laporan_temuan), dan pilihan terpilih --}}
 
 @section('page')
     <header class="filter-behind">
@@ -31,8 +31,9 @@
         <fieldset class="filter-group">
             <legend>Kategori</legend>
             <div class="chip-group">
+                <label class="chip"><input type="radio" name="kategori" value="" @checked(! $terpilihKategori)><span>Semua</span></label>
                 @foreach ($kategori as $item)
-                    <label class="chip"><input type="radio" name="kategori" value="{{ $item }}" @checked($item === $terpilihKategori) data-count><span>{{ $item }}</span></label>
+                    <label class="chip"><input type="radio" name="kategori" value="{{ $item->id_kategori }}" @checked($item->id_kategori === $terpilihKategori) data-count><span>{{ $item->nama_kategori }}</span></label>
                 @endforeach
             </div>
         </fieldset>
@@ -40,30 +41,32 @@
         <fieldset class="filter-group">
             <legend>Lokasi Penemuan</legend>
             <div class="chip-group">
-                @foreach ($lokasi as $item)
+                @forelse ($lokasi as $item)
                     <label class="chip"><input type="checkbox" name="lokasi[]" value="{{ $item }}" @checked(in_array($item, $terpilihLokasi)) data-count><span>{{ $item }}</span></label>
-                @endforeach
+                @empty
+                    <p class="eyebrow">Belum ada data lokasi temuan.</p>
+                @endforelse
             </div>
         </fieldset>
 
         <fieldset class="filter-group">
             <legend>Tanggal Penemuan</legend>
             <div class="filter-dates">
-                <label><span class="sr-only">Dari tanggal</span><input class="input" type="text" name="dari" placeholder="Dari: 1 Apr 2025" value="{{ $dari }}" data-date-input></label>
-                <label><span class="sr-only">Sampai tanggal</span><input class="input" type="text" name="sampai" placeholder="Sampai: 5 Apr 2025" value="{{ $sampai }}" data-date-input></label>
+                <label><span class="sr-only">Dari tanggal</span><input class="input" type="date" name="dari" value="{{ $dari }}" max="{{ now()->toDateString() }}" data-date-input data-count></label>
+                <label><span class="sr-only">Sampai tanggal</span><input class="input" type="date" name="sampai" value="{{ $sampai }}" max="{{ now()->toDateString() }}" data-date-input data-count></label>
             </div>
         </fieldset>
 
         <fieldset class="filter-group">
             <legend>Status</legend>
             <div class="chip-group">
-                <label class="chip filter-status"><input type="radio" name="status" value="belum" @checked($terpilihStatus === 'belum')><span>Belum diklaim</span></label>
-                <label class="chip filter-status"><input type="radio" name="status" value="sudah" @checked($terpilihStatus === 'sudah')><span>Sudah diklaim</span></label>
+                <label class="chip filter-status"><input type="radio" name="status" value="belum" @checked($terpilihStatus === 'belum') data-count><span>Belum diklaim</span></label>
+                <label class="chip filter-status"><input type="radio" name="status" value="sudah" @checked($terpilihStatus === 'sudah') data-count><span>Sudah diklaim</span></label>
             </div>
         </fieldset>
 
         <div class="filter-submit">
-            <button class="button button-block" type="submit">Terapkan Filter (<span id="filter-count">3</span>)</button>
+            <button class="button button-block" type="submit">Terapkan Filter (<span id="filter-count">0</span>)</button>
         </div>
     </form>
 @endsection

@@ -1,17 +1,11 @@
 {{--
-    Isi halaman daftar Barang Temuan (dipakai halaman Semua, Dompet/KTP, dan Kunci).
-    Parameter:
-    - aktif  : kategori yang sedang dipilih ('semua', 'elektronik', 'dompet-ktp', 'kunci', 'lainnya')
-    - barang : daftar barang dari TemuanController@index
+    Isi halaman daftar Barang Temuan. Data dari TemuanController::index():
+    - kategori  : semua baris tabel kategori_barang
+    - aktif     : id_kategori yang sedang dipilih (null = Semua)
+    - kataKunci : kata kunci pencarian
+    - barang    : daftar barang temuan
 --}}
 @php
-    $kategori = [
-        'semua' => 'Semua',
-        'elektronik' => 'Elektronik',
-        'dompet-ktp' => 'Dompet/KTP',
-        'kunci' => 'Kunci',
-        'lainnya' => 'Lainnya',
-    ];
     // Ikon dan warna untuk tiap status barang.
     $gayaStatus = [
         'Diverifikasi' => ['ikon' => 'badge-check', 'kelas' => 'is-blue'],
@@ -23,9 +17,12 @@
 @include('partials.app-bar', ['title' => 'Barang Temuan', 'back' => route('beranda')])
 
 <div class="temuan-top">
-    <form class="temuan-search" action="{{ route('hasil-filter-barang-temuan') }}" method="get" role="search">
+    <form class="temuan-search" action="{{ route('barang-temuan') }}" method="get" role="search">
+        @if ($aktif)
+            <input type="hidden" name="kategori" value="{{ $aktif }}">
+        @endif
         <div class="input-icon input-icon--left">
-            <input class="input" type="search" name="q" placeholder="Cari barang..." aria-label="Cari barang">
+            <input class="input" type="search" name="q" placeholder="Cari barang..." aria-label="Cari barang" value="{{ $kataKunci }}">
             @include('partials.icon', ['name' => 'search'])
         </div>
         <a class="temuan-search__filter" href="{{ route('filter-barang-temuan') }}" aria-label="Filter pencarian">
@@ -43,9 +40,11 @@
     </a>
 
     <nav class="chip-group chip-group--scroll temuan-categories" aria-label="Kategori">
-        @foreach ($kategori as $key => $label)
-            <a class="chip {{ $aktif === $key ? 'is-active' : '' }}" href="{{ route('barang-temuan', $key === 'semua' ? [] : ['kategori' => $key]) }}"
-               @if ($aktif === $key) aria-current="page" @endif>{{ $label }}</a>
+        <a class="chip {{ $aktif ? '' : 'is-active' }}" href="{{ route('barang-temuan', array_filter(['q' => $kataKunci])) }}"
+           @unless ($aktif) aria-current="page" @endunless>Semua</a>
+        @foreach ($kategori as $item)
+            <a class="chip {{ $aktif === $item->id_kategori ? 'is-active' : '' }}" href="{{ route('barang-temuan', array_filter(['kategori' => $item->id_kategori, 'q' => $kataKunci])) }}"
+               @if ($aktif === $item->id_kategori) aria-current="page" @endif>{{ $item->nama_kategori }}</a>
         @endforeach
     </nav>
 </div>
@@ -81,11 +80,11 @@
             </div>
         </article>
     @empty
-        <p class="eyebrow">Belum ada barang temuan di kategori ini.</p>
+        <p class="eyebrow">{{ $kataKunci !== '' ? 'Tidak ada barang yang cocok dengan "'.$kataKunci.'".' : 'Belum ada barang temuan di kategori ini.' }}</p>
     @endforelse
 </main>
 
-@if ($aktif !== 'semua')
+@if ($aktif)
     <a class="fab" href="{{ route('lapor-temuan') }}" aria-label="Lapor barang temuan">
         @include('partials.icon', ['name' => 'plus'])
     </a>

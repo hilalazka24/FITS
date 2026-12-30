@@ -14,9 +14,9 @@
 
     <p class="kecocokan-summary">
         @if (count($hasil))
-            Ditemukan <strong>{{ count($hasil) }} barang</strong> yang cocok dengan deskripsimu.
+            Ditemukan <strong>{{ count($hasil) }} barang</strong> yang cocok dengan fotomu.
         @else
-            Belum ada laporan barang temuan yang cocok. Coba ubah deskripsi atau cek lagi nanti.
+            Belum ada laporan barang temuan yang cocok. Coba foto lain atau cek lagi nanti.
         @endif
     </p>
 
@@ -45,7 +45,7 @@
 
         <div class="alert alert-danger kecocokan-note">
             @include('partials.icon', ['name' => 'info'])
-            <p>Hasil pencocokan dibuat otomatis dari deskripsimu dan mungkin tidak selalu akurat. Mohon verifikasi kembali detail barang sebelum klaim.</p>
+            <p>Hasil pencocokan dibuat otomatis dari fotomu dan mungkin tidak selalu akurat. Mohon verifikasi kembali detail barang sebelum klaim.</p>
         </div>
     </main>
 
