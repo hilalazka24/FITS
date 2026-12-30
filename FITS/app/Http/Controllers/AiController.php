@@ -4,33 +4,74 @@ namespace App\Http\Controllers;
 
 use App\Models\HasilKecocokan;
 use App\Models\LaporanTemuan;
-use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
-// Use case: Menelusuri dan Mencari Barang Temuan dengan AI (AI Assist)
-//
-// Pencocokan memakai skor kata kunci dari deskripsi yang diisi pengguna
-// (jenis, ciri, lokasi, tanggal). Belum memakai model AI/pengenalan foto.
+/**
+ * ai_controller (CDR Gambar 2.2)
+ * Use case: Menelusuri dan Mencari Barang Temuan dengan AI / AI Assist (FR-12, FR-13)
+ * PIC: Athallah Hilman Hilalazka
+ *
+ * Pengguna mencari dengan foto. Computer vision mengenali jenis dan warna barang di browser
+ * (public/js/pages/ai-filter.js), jadi foto tidak dikirim ke server.
+ * Di sini jenis dan warna itu dicocokkan dengan laporan barang temuan.
+ */
 class AiController extends Controller
 {
-    // Barang dengan skor di bawah ini tidak ditampilkan.
+    /**
+     * Barang dengan skor di bawah ini tidak ditampilkan.
+     */
     private const SKOR_MINIMAL = 30;
 
-    // Kata umum yang tidak dipakai untuk mencocokkan.
+    /**
+     * Kata umum yang tidak dipakai untuk mencocokkan.
+     */
     private const KATA_UMUM = ['dan', 'yang', 'di', 'ke', 'dari', 'ada', 'warna', 'dengan', 'untuk', 'lt', 'lantai'];
 
-    // Form AI Assist dikirim: hitung kecocokan dengan semua barang temuan yang belum diklaim.
-    public function scan(Request $request)
+    /**
+     * Kata yang artinya sama, supaya "HP" juga cocok dengan "handphone" atau "ponsel".
+     */
+    private const SINONIM = [
+        ['hp', 'handphone', 'ponsel', 'smartphone', 'hape'],
+        ['charger', 'casan', 'cas', 'adaptor'],
+        ['tas', 'ransel', 'backpack', 'totebag'],
+        ['botol', 'tumbler'],
+        ['headphone', 'headset', 'earphone'],
+        ['tws', 'airpods', 'earbuds'],
+        ['jaket', 'hoodie'],
+        ['baju', 'kaos', 'kemeja'],
+        ['pulpen', 'bolpoin', 'pena'],
+        ['kartu', 'ktm', 'ktp', 'atm'],
+        ['perhiasan', 'cincin', 'gelang', 'kalung'],
+        ['coklat', 'cokelat'],
+        ['oranye', 'orange', 'jingga'],
+        ['silver', 'perak'],
+        ['emas', 'gold'],
+    ];
+
+    /**
+     * CDR: create(): view
+     * Halaman AI Filter (cari dengan foto).
+     */
+    public function create(): View
+    {
+        return view('barang-temuan.ai-filter');
+    }
+
+    /**
+     * CDR: cari(kriteria: array, id_pengguna: int): view
+     * Jenis dan warna dari foto dikirim: hitung kecocokan dengan semua barang temuan yang belum diklaim,
+     * simpan ke tabel hasil_kecocokan, lalu tampilkan halaman hasil.
+     */
+    public function cari(Request $request): RedirectResponse
     {
         $kriteria = $request->validate([
             'jenis' => 'required|max:50',
-            'ciri' => 'required|max:100',
-            'lokasi' => 'required|max:100',
-            'tanggal' => 'required|date',
-            'deskripsi' => 'nullable|max:255',
-        ], $this->pesanValidasi());
+            'ciri' => 'required|max:100', // warna
+        ], $this->pesan_validasi());
 
         $daftarTemuan = LaporanTemuan::with(['laporan.kategori'])
             ->where('status_klaim', 'Belum Diklaim')
@@ -38,7 +79,7 @@ class AiController extends Controller
 
         $hasil = [];
         foreach ($daftarTemuan as $temuan) {
-            $skor = $this->cocokkanDeskripsi($kriteria, $temuan);
+            $skor = $this->hitung_kecocokan($kriteria, $temuan);
 
             if ($skor >= self::SKOR_MINIMAL) {
                 $hasil[] = ['id_laporan_temuan' => $temuan->id_laporan, 'persentase_kecocokan' => $skor];
@@ -46,13 +87,14 @@ class AiController extends Controller
         }
 
         // Simpan hasil pencarian terbaru (hasil pencarian sebelumnya diganti).
-        DB::transaction(function () use ($kriteria, $hasil) {
-            HasilKecocokan::where('id_pengguna', $this->idPengguna())->delete();
+        $idPengguna = $this->id_pengguna();
+        DB::transaction(function () use ($kriteria, $hasil, $idPengguna) {
+            HasilKecocokan::where('id_pengguna', $idPengguna)->delete();
 
             foreach ($hasil as $item) {
                 HasilKecocokan::create($item + [
-                    'id_pengguna' => $this->idPengguna(),
-                    'kriteria' => Str::limit($kriteria['jenis'] . '; ' . $kriteria['ciri'] . '; ' . $kriteria['lokasi'], 250),
+                    'id_pengguna' => $idPengguna,
+                    'kriteria' => $kriteria['jenis'].'; '.$kriteria['ciri'],
                 ]);
             }
         });
@@ -60,66 +102,105 @@ class AiController extends Controller
         return redirect()->route('hasil-kecocokan');
     }
 
-    // Halaman hasil kecocokan, urut dari persentase tertinggi.
-    public function hasil()
+    /**
+     * Tambahan (di luar CDR): halaman hasil kecocokan, urut dari persentase tertinggi.
+     */
+    public function hasil(): View
     {
         $hasil = HasilKecocokan::with(['laporanTemuan.laporan.foto'])
-            ->where('id_pengguna', $this->idPengguna())
+            ->where('id_pengguna', $this->id_pengguna())
             ->orderByDesc('persentase_kecocokan')
             ->take(10)
             ->get()
-            ->map(fn ($item) => $this->sembunyikanInfoLengkap($item));
+            ->map(fn (HasilKecocokan $item) => $this->sembunyikan_info_lengkap($item));
 
         return view('barang-temuan.hasil-kecocokan', ['hasil' => $hasil]);
     }
 
-    // Skor 0-100: jenis barang 40, ciri & deskripsi 30, lokasi 20, tanggal 10.
-    private function cocokkanDeskripsi(array $kriteria, LaporanTemuan $temuan): float
+    /**
+     * CDR: hitung_kecocokan(kriteria: array, temuan: laporan_temuan): float
+     * Skor 0-100: jenis barang 60, ciri (warna) 40.
+     *
+     * @param  array{jenis: string, ciri: string}  $kriteria
+     */
+    public function hitung_kecocokan(array $kriteria, LaporanTemuan $temuan): float
     {
         $laporan = $temuan->laporan;
-        $teksBarang = $laporan->nama_barang . ' ' . $laporan->deskripsi . ' ' . $laporan->kategori?->nama_kategori;
+        $teksBarang = $laporan->nama_barang.' '.$laporan->deskripsi.' '.$laporan->kategori?->nama_kategori;
 
-        $skor = 40 * $this->porsiKataCocok($kriteria['jenis'], $teksBarang)
-            + 30 * $this->porsiKataCocok($kriteria['ciri'] . ' ' . ($kriteria['deskripsi'] ?? ''), $teksBarang)
-            + 20 * $this->porsiKataCocok($kriteria['lokasi'], $temuan->lokasi_temuan);
-
-        // Barang ditemukan pada hari hilang atau sesudahnya, makin dekat makin tinggi.
-        $selisihHari = Carbon::parse($kriteria['tanggal'])->startOfDay()->diffInDays($temuan->tanggal_temu, false);
-        if ($selisihHari >= 0 && $selisihHari <= 3) {
-            $skor += 10;
-        } elseif ($selisihHari > 3 && $selisihHari <= 7) {
-            $skor += 5;
+        // Warna yang sama saja tidak cukup, jenis barangnya harus cocok.
+        $porsiJenis = $this->porsi_kata_cocok($kriteria['jenis'], $teksBarang);
+        if ($porsiJenis == 0) {
+            return 0;
         }
 
-        return round($skor, 2);
+        return round(60 * $porsiJenis + 40 * $this->porsi_kata_cocok($kriteria['ciri'], $teksBarang), 2);
     }
 
-    // Berapa bagian kata dari $kalimat yang muncul di $teks (0 sampai 1).
-    private function porsiKataCocok(string $kalimat, ?string $teks): float
+    /**
+     * Berapa bagian kata dari $kalimat yang muncul di $teks (0 sampai 1).
+     */
+    private function porsi_kata_cocok(string $kalimat, ?string $teks): float
     {
-        $kata = $this->pecahKata($kalimat);
+        $kata = $this->pecah_kata($kalimat);
         if (! $kata) {
             return 0;
         }
 
-        $teks = Str::lower($teks ?? '');
-        $cocok = array_filter($kata, fn ($k) => Str::contains($teks, $k));
+        $cocok = array_filter($kata, fn ($k) => $this->ada_di_teks($k, Str::lower($teks ?? '')));
 
         return count($cocok) / count($kata);
     }
 
-    private function pecahKata(string $kalimat): array
+    /**
+     * Apakah kata (atau sinonimnya) ada di teks. Kata pendek seperti "hp" dan "tas" harus sama
+     * persis supaya tidak cocok dengan "kertas"; kata lain boleh berimbuhan ("dompetnya").
+     */
+    private function ada_di_teks(string $kata, string $teks): bool
+    {
+        foreach ($this->sinonim($kata) as $k) {
+            $pola = strlen($k) <= 3 ? '/\b'.$k.'\b/' : '/\b'.$k.'/';
+            if (preg_match($pola, $teks)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function sinonim(string $kata): array
+    {
+        foreach (self::SINONIM as $kelompok) {
+            if (in_array($kata, $kelompok, true)) {
+                return $kelompok;
+            }
+        }
+
+        return [$kata];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function pecah_kata(string $kalimat): array
     {
         $kata = preg_split('/[^a-z0-9]+/', Str::lower($kalimat), -1, PREG_SPLIT_NO_EMPTY);
 
         return array_values(array_filter(
             array_unique($kata),
-            fn ($k) => strlen($k) >= 3 && ! in_array($k, self::KATA_UMUM)
+            fn ($k) => (strlen($k) >= 3 || $k === 'hp') && ! in_array($k, self::KATA_UMUM)
         ));
     }
 
-    // Hanya info umum yang ditampilkan (deskripsi barang tidak ikut).
-    private function sembunyikanInfoLengkap(HasilKecocokan $item): array
+    /**
+     * Hanya info umum yang ditampilkan (deskripsi barang tidak ikut).
+     *
+     * @return array<string, mixed>
+     */
+    private function sembunyikan_info_lengkap(HasilKecocokan $item): array
     {
         $temuan = $item->laporanTemuan;
 
