@@ -74,7 +74,7 @@ class LoginController extends Controller
         $request->validate([
             'identity' => 'required',
             'password' => 'required',
-        ], $this->pesanValidasi(), ['identity' => 'NRP / Email ITS']);
+        ], $this->pesan_validasi(), ['identity' => 'NRP / Email ITS']);
 
         $akun = AkunPengguna::where('nrp', $request->identity)
             ->orWhere('email', $request->identity)

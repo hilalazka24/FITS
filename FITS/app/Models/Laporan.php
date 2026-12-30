@@ -8,14 +8,14 @@ use Illuminate\Database\Eloquent\Model;
 class Laporan extends Model
 {
     protected $table = 'laporan';
+
     protected $primaryKey = 'id_laporan';
+
     public $timestamps = false;
+
     protected $guarded = ['id_laporan'];
 
     protected $casts = ['tanggal_dibuat' => 'datetime'];
-
-    // Laporan aktif selama 15 hari sejak dibuat (bisa diperpanjang).
-    public const MASA_AKTIF_HARI = 15;
 
     public function pengguna()
     {
@@ -52,24 +52,10 @@ class Laporan extends Model
         return $this->hasMany(RiwayatLaporan::class, 'id_laporan')->orderBy('waktu');
     }
 
-    // Tanggal laporan berakhir: 15 hari sejak dibuat + semua perpanjangan.
-    // Lama perpanjangan disimpan di riwayat_laporan (status "Diperpanjang", keterangan "14 hari ...").
-    public function batasAktif()
-    {
-        $hari = self::MASA_AKTIF_HARI;
-
-        foreach ($this->riwayat as $riwayat) {
-            if ($riwayat->status === 'Diperpanjang') {
-                $hari += (int) $riwayat->keterangan;
-            }
-        }
-
-        return $this->tanggal_dibuat->copy()->addDays($hari);
-    }
-
     // Label status yang tampil di halaman: Diverifikasi, Ditemukan, atau Selesai.
     public function labelStatus(): string
     {
+        // Sesuai CDR: laporan tetap aktif sampai barangnya ditemukan (tidak ada batas waktu/perpanjangan).
         if ($this->status === 'Selesai') {
             return 'Selesai';
         }
@@ -92,8 +78,13 @@ class Laporan extends Model
     {
         $foto = $this->foto->first();
 
-        if ($foto && file_exists(public_path('storage/' . $foto->url_foto))) {
-            return 'storage/' . $foto->url_foto;
+        // Foto di Supabase Storage disimpan sebagai URL lengkap.
+        if ($foto && str_starts_with($foto->url_foto, 'http')) {
+            return $foto->url_foto;
+        }
+
+        if ($foto && file_exists(public_path('storage/'.$foto->url_foto))) {
+            return 'storage/'.$foto->url_foto;
         }
 
         return 'images/tanpa-foto.svg';
