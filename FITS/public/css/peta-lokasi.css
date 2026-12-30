@@ -1,0 +1,175 @@
+/* Peta pemilih lokasi (public/js/peta-lokasi.js) */
+
+.peta-lokasi {
+    position: relative;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 8px;
+    /* Gambar cadangan jika tile OpenStreetMap tidak bisa dimuat. */
+    background: #e5e7eb url('../images/peta-kampus.jpg') center / cover no-repeat;
+}
+
+.peta-lokasi__kanvas {
+    position: relative;
+    height: 240px;
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+}
+
+.peta-lokasi__kanvas:focus-visible {
+    outline: 3px solid var(--color-blue, #1d4ed8);
+    outline-offset: -3px;
+}
+
+.peta-lokasi__kanvas.is-geser {
+    cursor: grabbing;
+}
+
+.peta-lokasi__tiles img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 256px;
+    height: 256px;
+    max-width: none;
+    pointer-events: none;
+}
+
+/* Penanda lokasi yang dipilih (ujung bawah pin tepat di titik). */
+.peta-lokasi__penanda {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.peta-lokasi__penanda::before {
+    content: "";
+    position: absolute;
+    left: -13px;
+    top: -34px;
+    width: 26px;
+    height: 26px;
+    background: #d62828;
+    border: 3px solid #ffffff;
+    border-radius: 50% 50% 50% 0;
+    box-shadow: 0 2px 6px #00000055;
+    transform: rotate(-45deg);
+}
+
+/* Titik biru posisi GPS pengguna. */
+.peta-lokasi__saya {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.peta-lokasi__saya::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    background: #2563eb;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px #2563eb33;
+}
+
+.peta-lokasi [hidden] {
+    display: none;
+}
+
+.peta-lokasi__zoom {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: grid;
+    overflow: hidden;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px #00000026;
+}
+
+.peta-lokasi__zoom button {
+    width: 34px;
+    height: 34px;
+    color: var(--color-title, #111827);
+    background: #ffffff;
+    border: 0;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.peta-lokasi__zoom button + button {
+    border-top: 1px solid #e5e7eb;
+}
+
+.peta-lokasi__gps {
+    position: absolute;
+    right: 10px;
+    bottom: 22px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    color: var(--color-blue, #1d4ed8);
+    background: #ffffff;
+    border: 0;
+    border-radius: 10px;
+    font-size: 13px;
+    box-shadow: 0 2px 6px #00000026;
+    cursor: pointer;
+}
+
+.peta-lokasi__gps:disabled {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+.peta-lokasi__gps .icon {
+    width: 16px;
+    height: 16px;
+}
+
+.peta-lokasi__atribusi {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    padding: 1px 6px;
+    color: #374151;
+    background: #ffffffcc;
+    font-size: 10px;
+    line-height: 16px;
+}
+
+.peta-lokasi__atribusi a {
+    color: inherit;
+}
+
+.peta-lokasi__status {
+    margin: 8px 0 0;
+    color: #374151;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+@media (min-width: 600px) {
+    .peta-lokasi__kanvas {
+        height: 300px;
+    }
+}

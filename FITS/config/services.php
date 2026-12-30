@@ -39,6 +39,13 @@ return [
         'scope' => env('MYITS_SCOPE', 'openid profile email'),
     ],
 
+    // Supabase Storage untuk foto barang (dipakai Controller::unggah_foto_ke_supabase).
+    'supabase' => [
+        'url' => env('SUPABASE_URL'),
+        'service_key' => env('SUPABASE_SERVICE_KEY'),
+        'bucket' => env('SUPABASE_BUCKET', 'foto-barang'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

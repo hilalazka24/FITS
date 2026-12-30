@@ -24,13 +24,40 @@
     }
 
     .fits-app .terkirim-footer,
-    .fits-app .filter-submit,
-    .fits-app .app-frame.filter-frame {
+    .fits-app .filter-submit {
         max-width: var(--form-width);
     }
 
-    .fits-app .app-frame.peta-frame {
+    /* Filter: latar ungu & judul selebar layar seperti halaman lain, lembar filter di tengah */
+    .fits-app .filter-behind,
+    .fits-app .filter-sheet {
+        max-width: var(--form-width);
+        margin-inline: auto;
+    }
+
+    /* Pos penyerahan: peta selebar layar, kartu informasi di tengah bawah */
+    .fits-app .app-frame main.peta {
+        max-width: none;
+    }
+
+    .fits-app .peta .peta__map {
+        height: 100%;
+    }
+
+    .fits-app .peta .peta__atribusi {
+        bottom: 0;
+    }
+
+    .fits-app .peta__top {
+        padding-top: 32px;
+    }
+
+    .fits-app .peta__sheet {
+        right: auto;
+        left: 50%;
+        width: calc(100% - 32px);
         max-width: 560px;
+        transform: translateX(-50%);
     }
 
     /* Halaman daftar: memakai lebar penuh dan tampil beberapa kolom */

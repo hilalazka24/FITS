@@ -38,7 +38,7 @@ class LaporanController extends Controller
     public function index(string $status): View
     {
         $daftarLaporan = Laporan::with(['temuan', 'kehilangan', 'foto'])
-            ->where('id_pengguna', $this->idPengguna())
+            ->where('id_pengguna', $this->id_pengguna())
             ->orderByDesc('tanggal_dibuat')
             ->get();
 
@@ -87,7 +87,7 @@ class LaporanController extends Controller
     public function show(int $idLaporan): View
     {
         $laporan = Laporan::with(['temuan', 'kehilangan', 'foto'])
-            ->where('id_pengguna', $this->idPengguna())
+            ->where('id_pengguna', $this->id_pengguna())
             ->findOrFail($idLaporan);
 
         $riwayat = $this->ambil_riwayat_status($laporan->id_laporan);
