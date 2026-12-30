@@ -40,7 +40,8 @@
     @endforelse
 </main>
 
-<a class="fab fab--square" href="{{ route('lapor-kehilangan') }}" aria-label="Buat laporan kehilangan">
+{{-- Tombol "+" (alur alternatif A1): LaporanController::buka_form_lapor_kehilangan() --}}
+<a class="fab fab--square" href="{{ route('buka-form-lapor-kehilangan') }}" aria-label="Buat laporan kehilangan">
     @include('partials.icon', ['name' => 'plus'])
 </a>
 
