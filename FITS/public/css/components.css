@@ -507,6 +507,16 @@ textarea.input {
     pointer-events: none;
 }
 
+/* Kolom tanggal: kalender pop-up dibuka oleh public/js/components.js.
+   Ikon kalender bawaan browser disembunyikan karena sudah ada ikon FITS. */
+.input[type="date"] {
+    cursor: pointer;
+}
+
+.input-icon .input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0;
+}
+
 .input-icon--left .input {
     padding-right: 16px;
     padding-left: 48px;
