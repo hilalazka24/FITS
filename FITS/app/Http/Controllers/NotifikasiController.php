@@ -16,7 +16,11 @@ class NotifikasiController extends Controller
 {
     /**
      * CDR: index(id_pengguna: int): view
-     * Daftar notifikasi: yang belum dibaca di "Terbaru", yang sudah dibaca di "Sebelumnya".
+     *
+     * Fungsi: Menampilkan notifikasi pengguna dari yang paling baru. Notifikasi yang belum
+     *         dibaca masuk ke bagian "Terbaru" dan yang sudah dibaca ke bagian "Sebelumnya".
+     *
+     * Created by Alwida 5026241090
      */
     public function index(): View
     {
@@ -34,7 +38,11 @@ class NotifikasiController extends Controller
 
     /**
      * CDR: show(id_notifikasi: int, id_pengguna: int): view
-     * Klik notifikasi: tandai sudah dibaca lalu buka Daftar Laporan (alur storyboard 10).
+     *
+     * Fungsi: Memastikan notifikasi yang dipilih milik pengguna yang sedang login, menandainya
+     *         sebagai sudah dibaca, lalu membuka halaman Daftar Laporan sesuai storyboard 10.
+     *
+     * Created by Alwida 5026241090
      */
     public function show(int $idNotifikasi): RedirectResponse
     {
@@ -47,7 +55,10 @@ class NotifikasiController extends Controller
 
     /**
      * CDR: tandai_dibaca(id_notifikasi: int): void
-     * Ubah kolom sudah_dibaca menjadi true di tabel notifikasi.
+     *
+     * Fungsi: Mengubah nilai kolom sudah_dibaca menjadi true untuk notifikasi dengan ID yang diberikan.
+     *
+     * Created by Alwida 5026241090
      */
     public function tandai_dibaca(int $idNotifikasi): void
     {
@@ -55,7 +66,10 @@ class NotifikasiController extends Controller
     }
 
     /**
-     * Ubah satu baris notifikasi menjadi data untuk kartu di halaman.
+     * Fungsi: Menyiapkan jenis, ikon, judul, pesan, waktu, dan tombol "Lihat detail"
+     *         untuk setiap kartu notifikasi.
+     *
+     * Created by Alwida 5026241090
      *
      * @return array<string, mixed>
      */
@@ -74,7 +88,9 @@ class NotifikasiController extends Controller
     }
 
     /**
-     * Warna dan ikon kartu ditentukan dari kata di judul notifikasi.
+     * Fungsi: Menentukan jenis dan ikon kartu berdasarkan kata kunci dalam judul notifikasi.
+     *
+     * Created by Alwida 5026241090
      *
      * @return array{0: string, 1: string}
      */

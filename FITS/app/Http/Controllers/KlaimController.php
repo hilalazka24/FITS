@@ -28,7 +28,11 @@ class KlaimController extends Controller
 
     /**
      * CDR: ajukan(id_laporan: int, id_pengguna: int): view
-     * Tombol "Ajukan Klaim" di halaman detail barang (FR-15).
+     *
+     * Fungsi: Memeriksa syarat klaim dan batas tiga kali gagal untuk barang yang sama (FR-15). Jika
+     *         memenuhi syarat, pengguna melanjutkan klaim atau membuat klaim baru.
+     *
+     * Created by Alwida 5026241090
      */
     public function ajukan(Request $request): RedirectResponse
     {
@@ -73,6 +77,11 @@ class KlaimController extends Controller
 
     /**
      * Tambahan (di luar CDR): langkah 1, tampilkan pertanyaan verifikasi.
+     *
+     * Fungsi: Menampilkan pertanyaan verifikasi untuk klaim yang masih berstatus Menunggu
+     *         Verifikasi.
+     *
+     * Created by Alwida 5026241090
      */
     public function verifikasi(int $idKlaim): RedirectResponse|View
     {
@@ -90,8 +99,12 @@ class KlaimController extends Controller
 
     /**
      * CDR: periksa_jawaban(id_klaim: int, jawaban: array): boolean
-     * Langkah 1 dikirim: cocokkan jawaban dengan jawaban dari pelapor (FR-16, FR-19).
-     * Hasilnya disimpan di tabel verifikasi_klaim_barang.
+     *
+     * Fungsi: Mencocokkan jawaban pengguna dengan jawaban pelapor dan menyimpan hasilnya (FR-16,
+     *         FR-19). Jika cocok, pengguna diarahkan ke halaman unggah bukti. Jika tidak, klaim
+     *         ditolak.
+     *
+     * Created by Alwida 5026241090
      */
     public function periksa_jawaban(Request $request, int $idKlaim): RedirectResponse
     {
@@ -126,6 +139,11 @@ class KlaimController extends Controller
 
     /**
      * Tambahan (di luar CDR): langkah 2, halaman unggah bukti pendukung.
+     *
+     * Fungsi: Menampilkan informasi barang dan formulir unggah bukti setelah pengguna berhasil
+     *         menjawab pertanyaan verifikasi.
+     *
+     * Created by Alwida 5026241090
      */
     public function bukti(int $idKlaim): RedirectResponse|View
     {
@@ -150,7 +168,12 @@ class KlaimController extends Controller
 
     /**
      * CDR: proses_klaim(id_klaim: int, bukti: uploaded_file = null): view
-     * Langkah 2 dikirim: simpan bukti (FR-17), terbitkan kode klaim (FR-18), dan tandai barang sudah diklaim.
+     *
+     * Fungsi: Memeriksa persetujuan pengguna, menyimpan bukti jika ada (FR-17), dan menerbitkan kode
+     *         klaim (FR-18). Status barang dan riwayat laporan diperbarui, lalu pemilik dan penemu
+     *         menerima notifikasi (FR-25).
+     *
+     * Created by Alwida 5026241090
      */
     public function proses_klaim(Request $request, int $idKlaim): RedirectResponse
     {
@@ -198,7 +221,11 @@ class KlaimController extends Controller
 
     /**
      * CDR: terbitkan_kode_klaim(id_klaim: int): string
-     * Buat kode klaim unik 5 huruf/angka (contoh: C4F2A), lalu simpan bersama batas waktu pengambilan.
+     *
+     * Fungsi: Membuat kode unik lima karakter dan menandai klaim sebagai berhasil. Batas pengambilan
+     *         ditetapkan dua hari kemudian pukul 16.00.
+     *
+     * Created by Alwida 5026241090
      */
     public function terbitkan_kode_klaim(int $idKlaim): string
     {
@@ -217,6 +244,11 @@ class KlaimController extends Controller
 
     /**
      * Tambahan (di luar CDR): langkah 3, tampilkan kode klaim dan instruksi pengambilan.
+     *
+     * Fungsi: Menampilkan kode klaim, nama pos, batas waktu pengambilan, dan kontak petugas setelah
+     *         klaim berhasil.
+     *
+     * Created by Alwida 5026241090
      */
     public function berhasil(int $idKlaim): RedirectResponse|View
     {
@@ -237,7 +269,10 @@ class KlaimController extends Controller
     }
 
     /**
-     * Klaim milik pengguna yang sedang login (pengguna lain tidak bisa membukanya).
+     * Fungsi: Mengambil klaim milik pengguna yang sedang login beserta data laporan, lokasi
+     *         penyerahan, dan hasil verifikasi.
+     *
+     * Created by Alwida 5026241090
      */
     private function klaim_saya(int $idKlaim): KlaimBarang
     {
@@ -247,7 +282,10 @@ class KlaimController extends Controller
     }
 
     /**
-     * Pertanyaan verifikasi milik laporan temuan, selalu dengan urutan yang sama.
+     * Fungsi: Mengambil pertanyaan verifikasi untuk satu laporan temuan dan mengurutkannya
+     *         berdasarkan ID pertanyaan.
+     *
+     * Created by Alwida 5026241090
      *
      * @return Collection<int, PertanyaanVerifikasi>
      */
@@ -257,7 +295,10 @@ class KlaimController extends Controller
     }
 
     /**
-     * Semua jawaban harus cocok (huruf besar/kecil dan spasi berlebih diabaikan).
+     * Fungsi: Memeriksa apakah setiap jawaban pengguna sama dengan atau memuat jawaban pelapor.
+     *         Perbedaan huruf besar dan kecil serta spasi berlebih diabaikan.
+     *
+     * Created by Alwida 5026241090
      *
      * @param  array<int, string>  $jawaban
      * @param  array<int, string>  $jawabanBenar
