@@ -12,7 +12,7 @@ Proyek ini dikembangkan untuk mata kuliah **Perancangan dan Pengembangan Perangk
 - **Peta pemilih lokasi** untuk menandai tempat barang hilang atau ditemukan.
 - **Pos penyerahan barang** (*drop-off*) untuk barang temuan.
 - **Pencarian barang temuan** berdasarkan kata kunci, kategori, dan filter.
-- **AI Filter**: cari barang dari foto. Jenis dan warna barang dikenali dengan *computer vision* langsung di browser.
+- **AI Assist**: cari barang dari foto. Jenis dan warna barang dikenali dengan *computer vision* langsung di browser.
 - **Klaim barang** dengan pertanyaan verifikasi, bukti kepemilikan, dan kode klaim.
 - **Riwayat status laporan dan notifikasi.**
 
@@ -24,7 +24,7 @@ Proyek ini dikembangkan untuk mata kuliah **Perancangan dan Pengembangan Perangk
 | Tampilan | Blade, CSS, dan JavaScript |
 | Database | PostgreSQL di Supabase |
 | Penyimpanan foto | Supabase Storage |
-| AI Filter | MobileCLIP-S0 dengan ONNX Runtime Web |
+| AI Assist | MobileCLIP-S0 dengan ONNX Runtime Web |
 | Peta | OpenStreetMap dan Nominatim |
 
 ## Anggota Kelompok
@@ -35,80 +35,70 @@ Proyek ini dikembangkan untuk mata kuliah **Perancangan dan Pengembangan Perangk
 | Miftahul Arifin Sofyan | 5026241162 | Login MyITS SSO, daftar laporan, dan riwayat status laporan |
 | Adelia Maritza Rani | 5026241120 | Lapor kehilangan dan beranda |
 | Ahmad 'Aaqila Akbar | 5026241128 | Lapor temuan, pos penyerahan, profil, dan pusat bantuan |
-| Athallah Hilman Hilalazka | 5026241145 | Barang temuan, filter, dan AI Filter |
+| Athallah Hilman Hilalazka | 5026241145 | Barang temuan, filter, dan AI Assist |
 
-## Struktur Repo
+## Cara Menggunakan Aplikasi
 
-Aplikasi Laravel berada di folder [`FITS`](FITS). Semua perintah di bawah dijalankan dari folder tersebut.
+### Yang perlu disiapkan
 
-## Cara Menjalankan
+- HP atau laptop dengan browser terbaru dan koneksi internet
+- Akun MyITS (NRP atau email ITS)
+- Izin kamera dan lokasi di browser, jika ingin memotret barang langsung atau memakai lokasi saat ini
 
-### Prasyarat
+### 1. Masuk
 
-- PHP 8.4 dengan ekstensi `pdo_pgsql`, `mbstring`, `curl`, dan `fileinfo`
-- Composer
-- Akses ke project Supabase tim
+1. Buka aplikasi FITS di browser.
+2. Tekan **Masuk dengan MyITS**.
+3. Isi NRP atau email ITS dan password, lalu tekan **Login**.
 
-### Langkah instalasi
+Selama MyITS SSO belum terhubung, aplikasi memakai mode simulasi. Hanya akun yang sudah terdaftar di FITS yang bisa masuk. **Jangan memakai password MyITS yang asli**, karena password boleh diisi apa saja.
 
-1. Masuk ke folder aplikasi dan pasang dependensi:
+### 2. Melaporkan barang hilang
 
-   ```powershell
-   cd FITS
-   composer install
-   ```
+1. Di Beranda, tekan **Lapor Hilang**.
+2. Isi nama barang, kategori, lokasi terakhir terlihat, dan tanggal hilang. Foto boleh ditambahkan jika ada.
+3. Tekan **Lanjut**, lalu isi deskripsi dan pertanyaan verifikasi.
+4. Tekan **Kirim Laporan**.
 
-2. Buat file `.env` dan kunci aplikasi:
+### 3. Melaporkan barang temuan
 
-   ```powershell
-   Copy-Item .env.example .env
-   php artisan key:generate
-   ```
+1. Di Beranda, tekan **Lapor Temuan**.
+2. Foto barangnya dengan **Ambil Foto**, atau pilih foto **Dari Galeri**.
+3. Isi nama barang, kategori, lokasi, dan tanggal ditemukan. Lokasi bisa dipilih lewat peta.
+4. Buat **2 pertanyaan verifikasi** beserta jawabannya. Pilih ciri yang tidak terlihat di foto, misalnya isi dompet.
+5. Periksa kembali laporannya, lalu tekan **Kirim Laporan**.
+6. Serahkan barang ke pos yang ditampilkan.
 
-3. Isi bagian berikut di `.env`. Data koneksi database ada di Supabase, menu **Connect**:
+### 4. Mencari barang
 
-   ```env
-   DB_CONNECTION=pgsql
-   DB_HOST=
-   DB_PORT=
-   DB_DATABASE=
-   DB_USERNAME=
-   DB_PASSWORD=
+Buka menu **Temuan**, lalu pilih salah satu cara:
 
-   SESSION_DRIVER=file
-   CACHE_STORE=file
+- **Kata kunci atau kategori:** ketik nama barang atau pilih kategorinya.
+- **Filter:** saring berdasarkan kategori, lokasi, tanggal, dan status, lalu tekan **Terapkan Filter**.
+- **AI Assist:** unggah foto barang yang mirip. Aplikasi mengenali jenis dan warnanya, lalu tekan **Lihat Barang yang Cocok**. Jika tebakannya salah, pilih jenis atau warna lain.
 
-   SUPABASE_URL=
-   SUPABASE_SERVICE_KEY=
-   SUPABASE_BUCKET=foto-barang
-   ```
+AI Assist mengunduh data sekitar 23 MB saat pertama kali dipakai. Foto diproses di perangkatmu dan tidak dikirim ke server.
 
-   Jika `SUPABASE_SERVICE_KEY` kosong, foto baru hanya tersimpan di komputer masing-masing.
+### 5. Mengajukan klaim
 
-4. Siapkan penyimpanan foto dan jalankan aplikasi:
+1. Buka **Detail** barang, lalu tekan **Ajukan Klaim**.
+2. Jawab pertanyaan verifikasi dari penemu barang, lalu tekan **Kirim Verifikasi**.
+3. Unggah bukti kepemilikan jika ada, centang **Pernyataan Kejujuran**, lalu lanjutkan.
+4. Simpan **kode klaim** yang muncul.
+5. Ambil barang di pos sebelum batas waktunya dengan menunjukkan kode klaim dan KTM.
 
-   ```powershell
-   php artisan storage:link
-   php artisan serve
-   ```
+Barang yang kamu laporkan sendiri tidak bisa kamu klaim. Setelah 3 kali gagal verifikasi untuk barang yang sama, datanglah ke pos untuk verifikasi langsung.
 
-5. Buka <http://127.0.0.1:8000>.
+### 6. Memantau laporan
 
-Pada mode simulasi, login memakai NRP atau email yang sudah terdaftar di tabel `akun_pengguna`.
+Buka menu **Laporan** untuk melihat semua laporanmu dan riwayat statusnya.
 
-> **Penting:** jangan pernah meng-commit file `.env` atau membagikan `SUPABASE_SERVICE_KEY` secara terbuka.
+| Status | Artinya |
+|---|---|
+| Diverifikasi | Laporan masih aktif |
+| Selesai | Barang temuan sudah berhasil diklaim |
 
-### Catatan
-
-- Tabel aplikasi sudah tersedia di database Supabase tim, jadi `php artisan migrate` tidak perlu dijalankan.
-- AI Filter mengunduh model sekitar 23 MB saat pertama kali dipakai, sehingga membutuhkan koneksi internet.
-- Setelah mengubah `.env`, jalankan `php artisan config:clear`.
-
-## Menjalankan Tes
-
-```powershell
-php artisan test
-```
+Kabar terbaru, misalnya saat barang temuanmu diklaim, muncul di **Notifikasi**. Jika butuh bantuan, buka **Profil** lalu pilih pusat bantuan.
 
 ## Lisensi Pihak Ketiga
 
