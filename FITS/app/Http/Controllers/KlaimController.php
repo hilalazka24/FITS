@@ -170,8 +170,8 @@ class KlaimController extends Controller
      * CDR: proses_klaim(id_klaim: int, bukti: uploaded_file = null): view
      *
      * Fungsi: Memeriksa persetujuan pengguna, menyimpan bukti jika ada (FR-17), dan menerbitkan kode
-     *         klaim (FR-18). Status barang dan riwayat laporan diperbarui, lalu pemilik dan penemu
-     *         menerima notifikasi (FR-25).
+     *         klaim (FR-18). Barang ditandai sudah diklaim, laporannya menjadi Selesai, dan riwayatnya
+     *         dicatat, lalu pemilik dan penemu menerima notifikasi (FR-25).
      *
      * Created by Alwida 5026241090
      */
@@ -202,6 +202,9 @@ class KlaimController extends Controller
             $kodeKlaim = $this->terbitkan_kode_klaim($klaim->id_klaim);
 
             $temuan->update(['status_klaim' => 'Sudah Diklaim']);
+
+            // Laporan temuan dianggap selesai setelah barangnya berhasil diklaim.
+            $temuan->laporan->update(['status' => 'Selesai']);
 
             $temuan->laporan->riwayat()->create([
                 'status' => 'Barang Diklaim',
