@@ -154,3 +154,12 @@
     color: #374151;
     font-size: 11px;
 }
+
+/* Beranda tanpa aktivitas (belum pernah membuat laporan) */
+.beranda-empty {
+    margin: 0 0 12px;
+    padding: 16px;
+    color: #5b6675;
+    font-size: 14px;
+    line-height: 20px;
+}

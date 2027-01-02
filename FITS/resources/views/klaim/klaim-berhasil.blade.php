@@ -10,10 +10,7 @@
     <script src="{{ asset('js/pages/klaim.js') }}" defer></script>
 @endpush
 
-@php
-    // Data contoh. Nanti diisi dari klaim_barang (kode klaim & batas pengambilan) dan lokasi_penyerahan.
-    $kodeKlaim = '#C4F2A';
-@endphp
+{{-- Data dari KlaimController@berhasil: $kodeKlaim, $namaPos, $batasWaktu, $petugas --}}
 
 @section('page')
     @include('partials.app-bar', ['title' => 'Klaim Berhasil', 'variant' => 'center'])
@@ -24,15 +21,15 @@
         <section class="card klaim-success">
             <div class="success-icon">@include('partials.icon', ['name' => 'check'])</div>
             <h1>Verifikasi Berhasil!</h1>
-            <p>Kamu adalah pemilik yang sah. Segera ambil barangmu di pos SKK.</p>
+            <p>Kamu adalah pemilik yang sah. Segera ambil barangmu di {{ $namaPos }}.</p>
         </section>
 
         <h2 class="klaim-section-title">Instruksi Pengambilan</h2>
         <dl class="klaim-pickup">
-            <div><dt>Lokasi Pengambilan</dt><dd>Pos SKK — Gedung DSI</dd></div>
+            <div><dt>Lokasi Pengambilan</dt><dd>{{ $namaPos }}</dd></div>
             <div><dt>Kode Klaim</dt><dd class="klaim-pickup__code" id="kode-klaim">{{ $kodeKlaim }}</dd></div>
-            <div><dt>Batas Waktu</dt><dd class="klaim-pickup__deadline">7 Apr 2025, 16.00</dd></div>
-            <div><dt>Petugas</dt><dd>Pak Slamet - 031-599 4151</dd></div>
+            <div><dt>Batas Waktu</dt><dd class="klaim-pickup__deadline">{{ $batasWaktu }}</dd></div>
+            <div><dt>Petugas</dt><dd>{{ $petugas }}</dd></div>
         </dl>
 
         <div class="alert alert-warning klaim-alert">

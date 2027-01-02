@@ -7,14 +7,7 @@
     <link rel="stylesheet" href="{{ asset('css/pages/beranda.css') }}">
 @endpush
 
-@php
-    // Data contoh. Nanti diisi dari controller (BerandaController).
-    $nama = 'Yossi';
-    $aktivitas = [
-        ['nama' => 'Dompet kulit coklat', 'tanggal' => '2 Apr', 'lokasi' => 'DSI Lt.2', 'pos' => 'ITS Tower 1', 'status' => 'Diverifikasi', 'badge' => 'badge-green', 'foto' => 'images/barang/dompet-coklat.jpg'],
-        ['nama' => 'Laptop Abu-abu', 'tanggal' => '1 Apr', 'lokasi' => 'Perpustakaan', 'pos' => null, 'status' => 'Menunggu', 'badge' => 'badge-yellow-soft', 'foto' => 'images/barang/laptop-meja.jpg'],
-    ];
-@endphp
+{{-- Data dari BerandaController@index: $nama, $aktivitas, $barangKembali, $sedangDicari --}}
 
 @section('page')
     @include('partials.app-bar', ['variant' => 'brand'])
@@ -45,8 +38,8 @@
             </a>
         </div>
 
-        @foreach ($aktivitas as $item)
-            <a class="card item-row beranda-activity" href="{{ route('detail-laporan') }}">
+        @forelse ($aktivitas as $item)
+            <a class="card item-row beranda-activity" href="{{ route('detail-laporan', $item['id']) }}">
                 <img class="item-row__thumb" src="{{ asset($item['foto']) }}" alt="" width="64" height="64">
                 <div class="item-row__body">
                     <div class="beranda-activity__top">
@@ -61,16 +54,18 @@
                     @endif
                 </div>
             </a>
-        @endforeach
+        @empty
+            <p class="card beranda-empty">Belum ada aktivitas. Yuk mulai dengan melaporkan barang hilang atau temuan.</p>
+        @endforelse
 
         <section class="beranda-stats" aria-label="Statistik FITS">
             <div class="beranda-stat beranda-stat--blue">
                 @include('partials.icon', ['name' => 'badge-check'])
-                <strong>128</strong>
+                <strong>{{ $barangKembali }}</strong>
                 <span>Barang Kembali</span>
             </div>
             <div class="beranda-stat beranda-stat--gray">
-                <strong>45</strong>
+                <strong>{{ $sedangDicari }}</strong>
                 <span>Sedang Dicari</span>
             </div>
         </section>

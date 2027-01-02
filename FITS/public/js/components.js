@@ -2,16 +2,22 @@
 (() => {
     'use strict';
 
-    // Input tanggal: tampil sebagai teks (placeholder "2 Apr 2025"), berubah jadi pemilih tanggal saat diklik.
-    document.querySelectorAll('[data-date-input]').forEach((input) => {
-        input.addEventListener('focus', () => {
-            input.type = 'date';
-        });
-        input.addEventListener('blur', () => {
-            if (!input.value) {
-                input.type = 'text';
+    // Input tanggal: kalender pop-up muncul saat kolom atau ikon kalender diklik.
+    // Kolom memakai <input type="date">, jadi nilai yang dikirim selalu berformat YYYY-MM-DD.
+    const bukaKalender = (input) => {
+        if (typeof input.showPicker === 'function') {
+            try {
+                input.showPicker();
+            } catch (error) {
+                // showPicker() hanya boleh dipanggil dari klik pengguna; abaikan jika ditolak browser.
             }
-        });
+        }
+    };
+
+    document.querySelectorAll('[data-date-input]').forEach((input) => {
+        input.type = 'date';
+        // Ikon kalender di sebelah kolom tidak menangkap klik (pointer-events: none), jadi klik ikon juga membuka kalender.
+        input.addEventListener('click', () => bukaKalender(input));
     });
 
     // Chip kategori yang aktif digeser supaya terlihat (misalnya "Kunci" di ujung kanan).
